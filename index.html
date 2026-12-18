@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material Tag</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#123f2f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #eceee9;
+    --card: #ffffff;
+    --ink: #17241e;
+    --muted: #5d6b63;
+    --line: #cfd5cd;
+    --pine: #1c5a43;
+    --pine-dark: #123f2f;
+    --alert: #b3401a;
+    --ok-bg: #dcefe4;
+    --err-bg: #f8dfd5;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px; line-height: 1.4;
+  }
+  header {
+    background: var(--pine-dark); color: #fff; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+  }
+  h1, h2 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; margin: 0; letter-spacing: .01em; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 24px; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px;
+    border: 2px solid var(--pine); background: var(--pine); color: #fff;
+    padding: 14px 16px; min-height: 52px;
+  }
+  button.secondary { background: #fff; color: var(--pine); }
+  button.danger { background: #fff; color: var(--alert); border-color: var(--alert); }
+  button.small { min-height: 40px; padding: 8px 12px; font-size: 15px; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #e0a800; outline-offset: 2px; }
+  header button, header a.hbtn { background: transparent; border: 2px solid #ffffff80; color: #fff; }
+  header a.hbtn { font-weight: 600; text-decoration: none; border-radius: 6px; padding: 8px 12px; font-size: 15px; display: inline-flex; align-items: center; min-height: 40px; }
+  header .co { font-size: 14px; opacity: .85; }
+  header .hright { display: flex; gap: 8px; }
+  .foot { text-align: center; color: var(--muted); font-size: 15px; padding: 4px 0 70px; }
+  .foot button { background: none; border: 0; color: var(--pine); text-decoration: underline; padding: 6px; min-height: 0; font-weight: 600; }
+  input[type=text] {
+    font: inherit; width: 100%; min-height: 52px; padding: 10px 12px;
+    border: 2px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  .row { display: flex; gap: 10px; }
+  .row > input { flex: 1; min-width: 0; }
+  .stack { display: grid; gap: 12px; }
+  #scanBtn { width: 100%; font-size: 19px; }
+  #reader { margin-top: 12px; border-radius: 6px; overflow: hidden; }
+  .tagid { font-family: "Barlow Condensed", sans-serif; font-size: 34px; font-weight: 700; }
+  .muted { color: var(--muted); }
+  .seg { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .seg button { background: #fff; color: var(--ink); border-color: var(--line); }
+  .seg button[aria-pressed=true] { background: var(--pine); color: #fff; border-color: var(--pine); }
+  .seg button.danger { border-color: var(--alert); color: var(--alert); }
+  .seg button.danger:hover { background: var(--err-bg); }
+  .seg button.danger[aria-pressed=true] { background: var(--alert); border-color: var(--alert); color: #fff; }
+  .seg.tight { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .steplbl { font-size: 15px; color: var(--muted); font-weight: 600; margin: 12px 0 6px; }
+  .steplbl:first-child { margin-top: 0; }
+  .picked { margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--ok-bg); border: 1px solid #a9d3bc; font-weight: 600; }
+  details.search { margin-top: 12px; }
+  details.search summary { cursor: pointer; color: var(--pine); font-weight: 600; padding: 6px 0; }
+  details.search .combo { margin-top: 6px; }
+  .preview { width: 100%; max-height: 320px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); background: #f4f5f2; }
+  .confirmbox { padding: 12px 14px; border-radius: 6px; background: var(--ok-bg); border: 1px solid #a9d3bc; }
+  .confirmbox.out { background: var(--err-bg); border-color: #e3b5a2; }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0 0; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 15px; font-weight: 600; background: var(--ok-bg); color: var(--pine-dark); }
+  .badge.off { background: var(--err-bg); color: var(--alert); }
+  .badge.new { background: #e6e8e4; color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 440px; }
+  th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--muted); font-size: 15px; }
+  tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
+  td.zero { color: #a3ada6; }
+  .combo { position: relative; }
+  .combo input { padding-right: 60px; }
+  .combo-toggle {
+    position: absolute; right: 4px; top: 4px; min-height: 44px; width: 48px; padding: 0;
+    background: transparent; color: var(--ink); border: 0; font-size: 18px;
+  }
+  #matList {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+    margin: 0; padding: 4px; list-style: none; background: #fff;
+    border: 2px solid var(--line); border-radius: 6px; max-height: 280px; overflow-y: auto;
+    box-shadow: 0 6px 18px rgba(0,0,0,.15);
+  }
+  #matList li { padding: 12px; min-height: 46px; border-radius: 4px; cursor: pointer; font-weight: 500; }
+  #matList li:hover { background: #eef2ee; }
+  #matList li[aria-selected=true] { background: var(--ok-bg); font-weight: 700; }
+  #matList li.none { color: var(--muted); cursor: default; }
+  #toast {
+    position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 696px; margin: 0 auto;
+    padding: 14px 16px; border-radius: 6px; font-weight: 600; display: none; z-index: 10;
+    border: 1px solid var(--line);
+  }
+  #toast.ok { background: var(--ok-bg); display: block; }
+  #toast.err { background: var(--err-bg); display: block; }
+  [hidden] { display: none !important; }
+  body.lk-large { font-size: 20px; }
+  body.lk-large button { min-height: 60px; }
+  body.lk-large .tagid { font-size: 40px; }
+  @media (prefers-reduced-motion: no-preference) { button { transition: background .12s; } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="appTitle">Material Tag</h1><div class="co" id="coName"></div></div>
+  <div class="hright">
+    <a class="hbtn" id="dashLink" href="dashboard.html" hidden>Dashboard</a>
+    <button class="small" id="refreshBtn" type="button">Refresh</button>
+  </div>
+</header>
+
+<main>
+  <section class="card stack" aria-label="Find a tag">
+    <button id="scanBtn" type="button">Scan QR tag</button>
+    <div id="reader" hidden></div>
+    <form id="manualForm" class="row" autocomplete="off">
+      <input type="text" id="tagInput" placeholder="Or type the tag ID" autocapitalize="characters" spellcheck="false" aria-label="Tag ID">
+      <button type="submit" class="secondary">Look up</button>
+    </form>
+  </section>
+
+  <section id="panel" class="card" hidden aria-live="polite"></section>
+
+  <section class="card" id="invCard" aria-label="Current inventory">
+    <div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <h2>Inventory</h2>
+      <span class="muted" id="invMeta"></span>
+    </div>
+    <div class="tablewrap" id="inventory"><p class="muted">Loading…</p></div>
+  </section>
+  <div class="foot"><span id="whoami"></span> · <button type="button" id="signOutBtn">Sign out</button></div>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script src="app.js"></script>
+<script src="look.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short = loc => loc.replace(' Yard', '');
+
+let scanner = null;
+let current = null;      // { tag, materials, locations, removed }
+let pickedLocation = '';
+let pickedTo = '';
+let pickedMaterial = '';
+let photoData = '';
+let LOOK = Look.merged('crew', null);   // this company's look, set from admin.html → Look
+const OUT_OPTIONS = ['Open']; // choices that take a unit out of inventory
+let toastTimer;
+
+function toast(msg, kind = 'ok') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, kind === 'ok' ? 3500 : 6000);
+}
+
+// Every call carries the signed-in company code + PIN (see app.js).
+// If the PIN was changed or the account paused, ask to sign in again and retry once.
+async function withAuth(call) {
+  let d = await call();
+  if (d && d.auth) {
+    await App.reauth(d.error);
+    showSession();
+    d = await call();
+  }
+  return d;
+}
+const get = params => withAuth(() => App.get(params));
+const post = body => withAuth(() => App.post(body));
+
+function showSession() {
+  const s = App.session;
+  if (!s) return;
+  $('coName').textContent = s.company;
+  $('whoami').textContent = s.company + ' (' + s.c + ')';
+  $('dashLink').hidden = s.role !== 'leader';
+  $('tagInput').placeholder = 'Type tag ID, e.g. ' + s.c + '-001';
+}
+
+/* ---------- inventory ---------- */
+
+async function loadInventory() {
+  try {
+    const d = await get({ action: 'inventory' });
+    if (d.error) throw new Error(d.error);
+    renderInventory(d);
+  } catch (e) {
+    $('inventory').innerHTML = '<p class="muted">Could not load inventory. ' + esc(e.message) + '</p>';
+  }
+}
+
+function renderInventory(d) {
+  $('invMeta').textContent = d.grandTotal + ' units · ' + d.unassigned + ' tags unassigned';
+  if (!d.rows.length) {
+    $('inventory').innerHTML = '<p class="muted">Nothing in inventory yet. Scan a tag to assign the first unit.</p>';
+    return;
+  }
+  const gone = d.inactive || [];
+  const head = d.locations.map(l => '<th>' + esc(short(l)) + (gone.includes(l) ? '<br><small>removed</small>' : '') + '</th>').join('');
+  const body = d.rows.map(r =>
+    '<tr><td>' + esc(r.material) + '</td>' +
+    d.locations.map(l => '<td class="' + (r.counts[l] ? '' : 'zero') + '">' + r.counts[l] + '</td>').join('') +
+    '<td><strong>' + r.total + '</strong></td></tr>'
+  ).join('');
+  const foot = '<tr><td>Total</td>' + d.locations.map(l => '<td>' + d.totals[l] + '</td>').join('') +
+    '<td>' + d.grandTotal + '</td></tr>';
+  $('inventory').innerHTML =
+    '<table><thead><tr><th>Material</th>' + head + '<th>Total</th></tr></thead><tbody>' + body +
+    '</tbody><tfoot>' + foot + '</tfoot></table>';
+}
+
+/* ---------- scanning ---------- */
+
+async function stopScan() {
+  if (scanner) {
+    try { await scanner.stop(); scanner.clear(); } catch (_) {}
+    scanner = null;
+  }
+  $('reader').hidden = true;
+  $('scanBtn').textContent = 'Scan QR tag';
+}
+
+async function startScan() {
+  if (scanner) { return stopScan(); }
+  $('reader').hidden = false;
+  $('scanBtn').textContent = 'Stop camera';
+  scanner = new Html5Qrcode('reader');
+  try {
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 240, height: 240 } },
+      text => { stopScan(); lookup(text); },
+      () => {}
+    );
+  } catch (e) {
+    await stopScan();
+    toast('Camera not available. Type the tag ID instead.', 'err');
+  }
+}
+
+/* ---------- tag lookup ---------- */
+
+async function lookup(raw) {
+  const id = String(raw || '').trim().toUpperCase();
+  if (!id) return;
+  $('tagInput').value = id;
+  try {
+    const d = await get({ action: 'tag', id });
+    if (d.error) throw new Error(d.error);
+    current = d;
+    pickedLocation = '';
+    pickedMaterial = '';
+    renderPanel();
+    $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    $('panel').hidden = true;
+    toast(e.message, 'err');
+  }
+}
+
+function renderPanel() {
+  const { tag } = current;
+  const panel = $('panel');
+  panel.hidden = false;
+
+  if (tag.state === 'active') return renderActive(panel, tag);
+  renderAssign(panel, tag);
+}
+
+function renderAssign(panel, tag) {
+  const locs = current.locations.map(l =>
+    '<button type="button" data-loc="' + esc(l) + '" aria-pressed="' + (pickedLocation === l) + '">' + esc(l) + '</button>'
+  ).join('');
+
+  panel.innerHTML =
+    '<div class="stack">' +
+      '<div><span class="tagid">' + esc(tag.id) + '</span> ' +
+      '<span class="badge new">Unassigned</span>' +
+      '</div>' +
+      matBlock() +
+      '<div><label>Where is it?</label><div class="seg" id="locSeg">' + locs + '</div></div>' +
+      '<button type="button" id="assignBtn">Assign tag to unit</button>' +
+      '<button type="button" class="secondary" id="cancelBtn">Cancel</button>' +
+    '</div>';
+
+  $('locSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-loc]');
+    if (!b) return;
+    pickedLocation = b.dataset.loc;
+    [...$('locSeg').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  setupCombo(current.materials);
+  if (pickedMaterial) $('matInput').value = pickedMaterial;
+  if (cascadeOn()) wireCascade();
+  $('cancelBtn').onclick = closePanel;
+  $('assignBtn').onclick = doAssign;
+}
+
+/* Which material picker this company uses (admin.html → Look → Crew page → Material picker). */
+const cascadeOn = () => LOOK.picker === 'cascade';
+function matBlock() {
+  const combo = ph =>
+    '<div class="combo">' +
+      '<input type="text" id="matInput" role="combobox" aria-expanded="false" aria-controls="matList" aria-label="Material" placeholder="' + ph + '" autocomplete="off" spellcheck="false">' +
+      '<button type="button" class="combo-toggle" id="matToggle" aria-label="Show all materials">&#9662;</button>' +
+      '<ul id="matList" role="listbox" hidden></ul>' +
+    '</div>';
+  if (!cascadeOn()) return '<div><label for="matInput">Material on this unit</label>' + combo('Tap to choose or type to filter') + '</div>';
+  return '<div><label>Material on this unit</label>' +
+    '<div id="matPick"></div>' +
+    '<details class="search" id="matSearch"><summary>Search all materials</summary>' + combo('Type to filter') + '</details></div>';
+}
+
+function wireCascade() {
+  cas = { grade: '', size: '' };
+  syncCascade();
+  $('matInput').addEventListener('change', () => { syncCascade(); });
+  $('matPick').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.g != null) { cas = { grade: b.dataset.g, size: '' }; $('matInput').value = ''; }
+    else if (b.dataset.s != null) { cas.size = b.dataset.s; $('matInput').value = ''; }
+    else if (b.dataset.m != null) { $('matInput').value = b.dataset.m; }
+    renderMatPick();
+  });
+}
+
+/* ---------- material picker: Grade -> Size -> Length ---------- */
+// Built from the customer's Materials tab. Each step only offers what exists for the choice before it.
+let cas = { grade: '', size: '' };
+const OTHER = 'Other';
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+const sizeKey = s => { const m = String(s).match(/^(\d+)x(\d+)$/i); return m ? (+m[1]) * 1000 + (+m[2]) : 1e9; };
+const gradeLabel = g => g === OTHER ? 'Other' : /^\d{4}$/.test(g) ? g + ' MSR' : g;
+const lengthLabel = l => /^\d+(\.\d+)?$/.test(l) ? l + "'" : l;
+function matInfo() {
+  return (current.materialInfo || current.materials.map(name => ({ name }))).map(m =>
+    Object.assign({}, m, { grade: m.grade && m.size ? m.grade : OTHER }));
+}
+function uniq(list) { return [...new Set(list)]; }
+function syncCascade() {
+  const m = matInfo().find(x => x.name.toLowerCase() === $('matInput').value.trim().toLowerCase());
+  if (m) cas = { grade: m.grade, size: m.grade === OTHER ? '' : m.size };
+  renderMatPick();
+}
+function renderMatPick() {
+  const info = matInfo(), chosen = $('matInput').value.trim().toLowerCase();
+  const grades = uniq(info.map(m => m.grade)).sort((a, b) => (a === OTHER) - (b === OTHER) || natural(a, b));
+  if (!cas.grade && grades.length === 1) cas.grade = grades[0];
+  const btn = (attr, val, label, on) => '<button type="button" ' + attr + '="' + esc(val) + '" aria-pressed="' + on + '">' + esc(label) + '</button>';
+  let html = '<div class="steplbl">Grade</div><div class="seg">' +
+    grades.map(g => btn('data-g', g, gradeLabel(g), g === cas.grade)).join('') + '</div>';
+  if (cas.grade === OTHER) {
+    const list = info.filter(m => m.grade === OTHER).sort((a, b) => natural(a.name, b.name));
+    html += '<div class="steplbl">Material</div><div class="seg">' +
+      list.map(m => btn('data-m', m.name, m.name, m.name.toLowerCase() === chosen)).join('') + '</div>';
+  } else if (cas.grade) {
+    const inGrade = info.filter(m => m.grade === cas.grade);
+    const sizes = uniq(inGrade.map(m => m.size)).sort((a, b) => sizeKey(a) - sizeKey(b) || natural(a, b));
+    if (!cas.size && sizes.length === 1) cas.size = sizes[0];
+    html += '<div class="steplbl">Size</div><div class="seg tight">' +
+      sizes.map(z => btn('data-s', z, z, z === cas.size)).join('') + '</div>';
+    if (cas.size) {
+      const lens = inGrade.filter(m => m.size === cas.size).sort((a, b) => natural(a.length, b.length));
+      html += '<div class="steplbl">Length</div><div class="seg tight">' +
+        lens.map(m => btn('data-m', m.name, lengthLabel(m.length), m.name.toLowerCase() === chosen)).join('') + '</div>';
+    }
+  }
+  const pick = info.find(m => m.name.toLowerCase() === chosen);
+  if (pick) html += '<div class="picked">Material: ' + esc(pick.name) + '</div>';
+  // Only redraw when something changed, so a tap that also closes the search box still lands on its button.
+  if ($('matPick').dataset.html !== html) { $('matPick').innerHTML = html; $('matPick').dataset.html = html; }
+}
+
+function setupCombo(materials) {
+  const input = $('matInput'), list = $('matList'), toggle = $('matToggle');
+  const low = v => v.trim().toLowerCase();
+  const exact = () => materials.find(m => low(m) === low(input.value));
+
+  function show(forceAll) {
+    const q = low(input.value);
+    // Once a full material is chosen (or nothing typed), show the whole list so neighbors are one tap away
+    const items = (forceAll || !q || exact()) ? materials : materials.filter(m => low(m).includes(q));
+    const chosen = exact();
+    list.innerHTML = items.length
+      ? items.map(m => '<li role="option" data-v="' + esc(m) + '"' + (m === chosen ? ' aria-selected="true"' : '') + '>' + esc(m) + '</li>').join('')
+      : '<li class="none">No match on the Materials list</li>';
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    const sel = list.querySelector('[aria-selected="true"]');
+    if (sel) sel.scrollIntoView({ block: 'nearest' });
+  }
+  function hide() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+
+  input.addEventListener('focus', () => { input.select(); show(false); });
+  input.addEventListener('click', () => show(false));
+  input.addEventListener('input', () => show(false));
+  input.addEventListener('blur', hide);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') hide();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = list.querySelector('li[data-v]');
+      if (!list.hidden && first && !exact()) { input.value = first.dataset.v; }
+      hide();
+      input.dispatchEvent(new Event('change'));
+    }
+  });
+
+  // mousedown + preventDefault keeps focus in the input so blur doesn't close the list before the tap registers
+  list.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const li = e.target.closest('li[data-v]');
+    if (li) { input.value = li.dataset.v; hide(); input.dispatchEvent(new Event('change')); }
+  });
+  toggle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    if (list.hidden) { input.focus(); show(true); } else { hide(); }
+  });
+}
+
+function renderActive(panel, tag) {
+  const others = current.locations.filter(l => l !== tag.location);
+  const moves = others.map(l => '<button type="button" data-to="' + esc(l) + '" aria-pressed="false">' + esc(short(l)) + '</button>').join('');
+  const outs = OUT_OPTIONS.map(r => '<button type="button" class="danger" data-to="' + esc(r) + '" aria-pressed="false">' + esc(r) + '</button>').join('');
+  pickedTo = '';
+
+  panel.innerHTML =
+    '<div class="stack">' +
+      '<div><span class="tagid">' + esc(tag.id) + '</span> <span class="badge">In stock</span>' +
+      '<dl class="facts"><dt>Material</dt><dd>' + esc(tag.material) + '</dd><dt>Location</dt><dd>' + esc(tag.location) + '</dd></dl></div>' +
+      '<div><label>Move this unit to</label><div class="seg" id="moveSeg">' + moves + '</div></div>' +
+      '<div><label>Take out of inventory</label><div class="seg" id="outSeg">' + outs + '</div></div>' +
+      '<div class="confirmbox" id="confirmBox" hidden></div>' +
+      '<button type="button" id="confirmBtn" disabled>Confirm change</button>' +
+      '<button type="button" class="secondary" id="cancelBtn">Cancel</button>' +
+    '</div>';
+
+  const handler = e => {
+    const b = e.target.closest('button[data-to]');
+    if (!b) return;
+    pickedTo = b.dataset.to;
+    panel.querySelectorAll('button[data-to]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const gone = OUT_OPTIONS.includes(pickedTo);
+    $('confirmBox').hidden = false;
+    $('confirmBox').className = 'confirmbox' + (gone ? ' out' : '');
+    $('confirmBox').innerHTML = gone
+      ? 'Take <strong>' + esc(tag.material) + '</strong> out of inventory (' + esc(pickedTo) + ')?'
+      : 'Move <strong>' + esc(tag.material) + '</strong> from ' + esc(tag.location) + ' to <strong>' + esc(pickedTo) + '</strong>?';
+    $('confirmBtn').disabled = false;
+  };
+  $('moveSeg').addEventListener('click', handler);
+  $('outSeg').addEventListener('click', handler);
+  $('confirmBtn').onclick = () => { if (pickedTo) doMove(pickedTo); };
+  $('cancelBtn').onclick = closePanel;
+}
+
+function closePanel() {
+  $('panel').hidden = true;
+  current = null;
+  $('tagInput').value = '';
+}
+
+/* ---------- actions ---------- */
+
+function doAssign() {
+  const typed = $('matInput').value.trim();
+  if (!typed) return toast(cascadeOn() ? 'Choose the grade, size and length' : 'Choose a material', 'err');
+  const match = current.materials.find(m => m.toLowerCase() === typed.toLowerCase());
+  if (!match) return toast('"' + typed + '" is not on the Materials list. Pick one from the list.', 'err');
+  if (!pickedLocation) return toast('Choose a location', 'err');
+  pickedMaterial = match;
+  photoData = '';
+  renderPhotoStep();
+}
+
+function compressImage(file, maxEdge = 1600, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that photo. Try again.')); };
+    img.src = url;
+  });
+}
+
+function renderPhotoStep() {
+  const tag = current.tag;
+  $('panel').innerHTML =
+    '<div class="stack">' +
+      '<div><span class="tagid">' + esc(tag.id) + '</span>' +
+      '<dl class="facts"><dt>Material</dt><dd>' + esc(pickedMaterial) + '</dd><dt>Location</dt><dd>' + esc(pickedLocation) + '</dd></dl></div>' +
+      '<div><label>Photo of the sawmill tag</label>' +
+      '<p class="muted" style="margin:0">Take a clear photo of the sawmill tag on this unit. The tag is assigned when the photo saves.</p></div>' +
+      '<img id="photoPreview" class="preview" alt="Sawmill tag photo preview" hidden>' +
+      '<input type="file" id="photoInput" accept="image/*" capture="environment" hidden>' +
+      '<button type="button" id="takeBtn">Take photo</button>' +
+      '<button type="button" id="saveBtn" disabled>Save photo and assign</button>' +
+      '<button type="button" class="secondary" id="backBtn">Back</button>' +
+    '</div>';
+
+  $('takeBtn').onclick = () => $('photoInput').click();
+  $('photoInput').onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const dataUrl = await compressImage(f);
+      photoData = dataUrl.split(',')[1];
+      $('photoPreview').src = dataUrl;
+      $('photoPreview').hidden = false;
+      $('takeBtn').textContent = 'Retake photo';
+      $('takeBtn').className = 'secondary';
+      $('saveBtn').disabled = false;
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+    e.target.value = '';
+  };
+  $('saveBtn').onclick = doAssignWithPhoto;
+  $('backBtn').onclick = () => { photoData = ''; renderPanel(); };
+}
+
+async function doAssignWithPhoto() {
+  if (!photoData) return toast('Take a photo of the sawmill tag first', 'err');
+  const tag = current.tag;
+  const buttons = document.querySelectorAll('#panel button');
+  buttons.forEach(b => b.disabled = true);
+  $('saveBtn').textContent = 'Saving…';
+  try {
+    const d = await post({ action: 'assign', id: tag.id, material: pickedMaterial, location: pickedLocation, photo: photoData });
+    if (d.error) throw new Error(d.error);
+    toast(tag.id + ' assigned: ' + d.tag.material + ' at ' + d.tag.location + ' (photo saved)');
+    photoData = '';
+    closePanel();
+    loadInventory();
+  } catch (e) {
+    toast(e.message, 'err');
+    buttons.forEach(b => b.disabled = false);
+    $('saveBtn').textContent = 'Save photo and assign';
+  }
+}
+
+async function doMove(to) {
+  const tag = current.tag;
+  document.querySelectorAll('#panel button').forEach(b => b.disabled = true);
+  try {
+    const d = await post({ action: 'move', id: tag.id, to });
+    if (d.error) throw new Error(d.error);
+    const gone = OUT_OPTIONS.includes(to);
+    toast(gone ? tag.id + ' removed from inventory (' + to + ')' : tag.id + ' moved to ' + to);
+    closePanel();
+    loadInventory();
+  } catch (e) {
+    toast(e.message, 'err');
+    document.querySelectorAll('#panel button').forEach(b => b.disabled = false);
+  }
+}
+
+/* ---------- wire up ---------- */
+
+$('scanBtn').addEventListener('click', startScan);
+$('manualForm').addEventListener('submit', e => { e.preventDefault(); stopScan(); lookup($('tagInput').value); });
+$('refreshBtn').addEventListener('click', loadInventory);
+
+$('signOutBtn').addEventListener('click', () => App.signOut());
+
+if (!App.configured()) {
+  $('inventory').innerHTML = '<p class="muted">Set API_URL at the top of app.js to your Apps Script web app link (ends in /exec).</p>';
+} else {
+  const useLook = L => {
+    LOOK = L;
+    $('invCard').hidden = L.inventory === false;
+    // Redraw an open assign screen so a picker change shows right away
+    if (current && current.tag && current.tag.state !== 'active' && $('matInput') && !$('photoInput')) {
+      const keep = $('matInput').value; renderPanel(); $('matInput').value = keep; if (cascadeOn()) syncCascade();
+    }
+  };
+  Look.start('crew', useLook);
+  App.ready({ need: 'crew' }).then(() => { showSession(); Look.refresh('crew', useLook); loadInventory(); });
+}
+</script>
+</body>
+</html>

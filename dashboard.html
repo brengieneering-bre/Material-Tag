@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+<script src="look.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --red:#991a1a; --red-soft:#f9eded; --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e7;
+    --bg:#f6f6f7; --card:#fff; --ok:#1f7a3a; --ok-soft:#e3f3e7; --soon:#b56200; --soon-soft:#fdf0dc;
+    --over:#b3261e; --over-soft:#fbe4e2; --none:#8a8a90; --none-soft:#efeff1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--red);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-size:20px;font-weight:650}
+  header .sub{opacity:.85;font-size:13px}
+  header .grow{flex:1}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px}
+  button:hover{border-color:#bbb}
+  button.primary{background:var(--red);border-color:var(--red);color:#fff}
+  header button{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff}
+  main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+  .banner{padding:10px 14px;border-radius:8px;margin-bottom:14px;background:var(--soon-soft);color:#6b3b00;border:1px solid #f1d4a6}
+  .banner.err{background:var(--over-soft);color:var(--over);border-color:#f0c1bc}
+  .hidden{display:none!important}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi .v{font-size:26px;font-weight:650;line-height:1.1}
+  .kpi .l{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .kpi.over .v{color:var(--over)} .kpi.soon .v{color:var(--soon)} .kpi.ok .v{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .hint{color:var(--muted);margin:0 0 12px;font-size:13px}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+  td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tag{font-weight:650;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:nowrap}
+  td:nth-child(n){word-break:normal}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .pill.over{background:var(--over-soft);color:var(--over)} .pill.soon{background:var(--soon-soft);color:var(--soon)}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.none{background:var(--none-soft);color:var(--none)}
+  .flagged{font-size:12px;color:var(--soon);margin-top:3px}
+  .est{color:var(--muted);font-size:11.5px}
+  .bar{height:8px;background:var(--none-soft);border-radius:4px;overflow:hidden;min-width:90px}
+  .bar i{display:block;height:100%}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 14px}
+  .controls label{font-size:12.5px;color:var(--muted)}
+  select,input[type=date],input[type=text],textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:none}
+  .seg button.on{background:var(--red);color:#fff}
+  .story{background:var(--red-soft);border-left:4px solid var(--red);padding:12px 14px;border-radius:6px;margin-bottom:14px}
+  .story p{margin:0 0 6px} .story p:last-child{margin:0}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .stat .v{font-size:20px;font-weight:650}
+  .stat .l{font-size:12px;color:var(--muted)}
+  .stat .c{font-size:11.5px;color:var(--muted)}
+  .charts{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+  .chartbox{position:relative;height:280px;border:1px solid var(--line);border-radius:8px;padding:8px}
+  .chartbox h3{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+  .chartbox .cv{position:relative;height:240px}
+  .empty{color:var(--muted);padding:10px 0}
+  #fYards th{white-space:normal;vertical-align:bottom}
+  #fYards td span{white-space:nowrap}
+  .scroll{overflow-x:auto}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .note{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #b9b9bf;background:#fff;color:#6b6b70;font:italic 600 11px/1 Georgia,'Times New Roman',serif;padding:0;margin-left:5px;vertical-align:1px;cursor:pointer;flex:none}
+  .i:hover,.i.on{background:var(--red);border-color:var(--red);color:#fff}
+  header .i{display:none}
+  #pop{position:absolute;z-index:50;max-width:330px;background:#1d1d1f;color:#fff;border-radius:8px;padding:10px 12px 4px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  #pop b{display:block;color:#f3b9b9;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+  #pop p{margin:0 0 8px}
+  .two:has(>section.hidden){grid-template-columns:1fr}
+  @media (max-width:820px){.charts,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">Material Dashboard</h1>
+    <div class="sub" id="sub">Loading…</div>
+  </div>
+  <div class="grow"></div>
+  <a href="index.html" style="color:#fff;font-weight:600">Scanner</a>
+  <button id="refresh">Refresh</button>
+  <button id="signout">Sign out</button>
+</header>
+
+<main>
+  <div id="demo" class="banner hidden">Showing sample data (demo mode). Remove <b>?demo=1</b> from the address to see your company's real data.</div>
+  <div id="err" class="banner err hidden"></div>
+
+  <section class="kpis" id="kpis" data-sec="kpis"></section>
+
+  <section class="card" data-sec="fifo">
+    <h2 data-i="s_fifo">Use next: first in, first out</h2>
+    <p class="hint">For each material, the unit that has been in stock longest should be used before any newer unit. Window is the material's usage window from the Materials tab.</p>
+    <div class="scroll" id="fifo"></div>
+  </section>
+
+  <section class="card" data-sec="trend">
+    <h2>Material over time</h2>
+    <div class="controls">
+      <label>Material <select id="mat"></select></label>
+      <span class="seg" id="ranges">
+        <button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button><button data-d="0">All</button>
+      </span>
+      <label>From <input type="date" id="from"></label>
+      <label>To <input type="date" id="to"></label>
+    </div>
+    <div class="story" id="story"></div>
+    <div class="stats" id="stats"></div>
+    <div class="charts">
+      <div class="chartbox"><h3 data-i="c_stock">Units in stock by location</h3><div class="cv"><canvas id="cStock"></canvas></div></div>
+      <div class="chartbox"><h3 data-i="c_flow">Received vs used</h3><div class="cv"><canvas id="cFlow"></canvas></div></div>
+    </div>
+  </section>
+
+  <section class="card" data-sec="freight">
+    <h2 data-i="s_freight">Truck vs rail freight</h2>
+    <p class="hint">Measured in dollars per MBF (thousand board feet), the unit lumber is bought and sold in, so a 24 MBF truckload and an 80 MBF railcar compare fairly. Covers every load on the Shipments tab received in the period selected above (all materials).</p>
+    <div class="story" id="fStory"></div>
+    <div class="scroll" id="fModes"></div>
+    <h3 data-i="s_yard" style="font-size:14px;margin:18px 0 4px">By yard: rail through the Reload vs truck straight to the yard</h3>
+    <p class="hint">Rail stops at the Reload, so for each yard the in-house cost of your own trucks hauling it on is added, averaged from the In-House Trips tab. Direct truck is what the outside trucking company charged for loads delivered straight to that yard.</p>
+    <div class="story" id="yStory"></div>
+    <div class="scroll" id="fYards"></div>
+    <div class="charts" style="margin-top:14px">
+      <div class="chartbox"><h3 data-i="c_loads">Freight $/MBF per load</h3><div class="cv"><canvas id="cLoads"></canvas></div></div>
+      <div class="chartbox"><h3 data-i="c_parts">What the freight $/MBF is made of</h3><div class="cv"><canvas id="cParts"></canvas></div></div>
+    </div>
+    <h3 data-i="s_loads" style="font-size:14px;margin:16px 0 6px">Loads in this period</h3>
+    <div class="scroll" id="fLoads"></div>
+  </section>
+
+  <div class="two">
+    <section class="card" data-sec="ooo">
+      <h2 data-i="s_ooo">Used out of order</h2>
+      <p class="hint">Units used while an older unit of the same material was still in stock, in the selected material and period. This is how old stock gets left behind.</p>
+      <div class="scroll" id="ooo"></div>
+    </section>
+    <section class="card" data-sec="check">
+      <h2 data-i="s_check">Data check</h2>
+      <p class="hint">Differences between the Log and the Tags tab. These usually mean a change was typed into the sheet instead of scanned, which can explain a count that doesn't add up.</p>
+      <div id="check"></div>
+    </section>
+  </div>
+
+  <section class="card" data-sec="aging">
+    <h2 data-i="s_aging">Every unit in stock, oldest first</h2>
+    <p class="hint">How much of its usage window each unit has used up.</p>
+    <div class="scroll" id="aging"></div>
+  </section>
+
+  <section class="card" data-sec="activity">
+    <h2 data-i="s_activity">Activity</h2>
+    <p class="hint">Log entries for the selected material and period, newest first.</p>
+    <div class="scroll" id="activity"></div>
+  </section>
+</main>
+
+<script>
+/* ===== Settings ===== */
+// The backend link lives in app.js. Add ?demo=1 to this page's address to see it with sample data.
+const DEMO = new URLSearchParams(location.search).has('demo');
+const REFRESH_MINUTES = 5;    // reload data this often while the page is open
+
+/* ===== Helpers ===== */
+const DAY = 86400000;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+const fmtDate = t => t == null ? '—' : new Date(t).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+const fmtShort = t => new Date(t).toLocaleDateString(undefined, {month:'short', day:'numeric'});
+const fmtTime = t => new Date(t).toLocaleString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+const days = ms => ms == null ? null : Math.max(0, Math.floor(ms / DAY));
+const dayStart = t => { const d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
+const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+const toInput = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const fromInput = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d).getTime(); };
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const LEVEL_TEXT = {over:'Past window', ok:'Within window', none:'No window set'};
+const LEVEL_RANK = {over:0, ok:1, none:2};
+const PALETTE = ['#991a1a','#2563a8','#c27a00','#2f8a4c','#7a3fa0','#4b8f8c','#8a5a2b','#5c5c66'];
+
+let DATA = null, M = null, charts = {};
+const view = { material: '', days: 30, from: null, to: null };
+
+/* ===== "How it's worked out" notes for every number ===== */
+const INFO = {
+  // Top boxes
+  k_stock: ['Count of tags on the Tags tab whose Status is "In stock".', 'How many units are sitting at your locations right now.'],
+  k_past: ['Units whose age (days since they were assigned) is equal to or more than their material\'s Usage Window on the Materials tab.', 'Units that have sat longer than leadership allows for that material. These should be used first.'],
+  k_oldest: ['The in-stock unit with the most days since its "Assigned" entry in the Log, across all materials.', 'The single unit that has waited the longest.'],
+  k_fifo: ['Of the units used (marked Open) in the last 30 days, the share where no older unit of the same material was still in stock at that moment.', '100% means crews always took the oldest unit first. Lower means newer units were used while older ones sat.'],
+  k_check: ['Count of units where the Log and the Tags tab disagree. See the Data check section.', 'Usually a change typed straight into the sheet instead of scanned. These can make a count look like a loss or a gain.'],
+
+  // Use next
+  s_fifo: ['For each material, all in-stock units are lined up by received date, oldest first. The first one is shown.', 'First in, first out: the oldest unit of each material should be used before any newer one.'],
+  t_instock: ['Count of in-stock units of this material.', 'How many units of it you have on hand.'],
+  t_usenext: ['The in-stock unit of this material with the earliest received date.', 'The tag the crew should pull before any other of this material.'],
+  t_location: ['Location column on the Tags tab.', 'Where that unit is right now.'],
+  t_received: ['Date of the unit\'s latest "Assigned" entry in the Log. If there isn\'t one, the Updated date on the Tags tab (shown as "from sheet date").', 'The day the unit was tagged into stock.'],
+  t_age: ['Today minus the received date, in whole days.', 'How long the unit has been sitting.'],
+  t_window: ['Usage Window (days) for this material, from the Materials tab, column C.', 'How long leadership says this material can sit before it should be used. A dash means none is set.'],
+
+  // Material over time
+  s_story: ['Written from the same numbers as the boxes below it, for the material and period you picked.', 'A plain-language summary of what happened.'],
+  p_start: ['Units of the selected material in stock at the start of the first day of the period, rebuilt by replaying the Log from the beginning.', 'What you had when the period began.'],
+  p_end: ['Units in stock at the end of the last day of the period, rebuilt the same way.', 'What you had when the period ended.'],
+  p_change: ['At end minus At start.', 'A plus number means stock grew; a minus number means it shrank.'],
+  p_received: ['Count of "Assigned" entries in the Log during the period. The small line is the same count for the same number of days just before.', 'Units that came into stock, and whether that is more or less than before.'],
+  p_used: ['Count of "Removed" entries (marked Open) in the Log during the period, with the previous period below.', 'Units that went out to be used.'],
+  p_moved: ['Count of "Moved" entries in the Log during the period.', 'Units shifted between locations. A move changes where stock is, not how much there is.'],
+  p_ooo: ['Units used in the period while an older unit of the same material was still in stock.', 'Times first in, first out was not followed.'],
+  c_stock: ['For each day: units in stock at the end of that day, rebuilt from the Log and stacked by location.', 'The total height is all your stock; each color is how much was at that location.'],
+  c_flow: ['Assigned (received) and Removed (used) counts from the Log. One bar per day for periods up to 31 days, one per week for longer ones.', 'When blue is taller, stock is building up. When red is taller, stock is being drawn down.'],
+
+  // Truck vs rail
+  s_freight: ['Every row on the Shipments tab received in the selected period, split by Mode. All costs are divided by MBF (thousand board feet).', 'Per MBF is how lumber is priced, so a small truckload and a big railcar can be compared fairly.'],
+  f_loads: ['Count of Shipments rows with that Mode received in the period.', 'How many loads came in.'],
+  f_mbf: ['Total Board Feet on those loads ÷ 1,000.', 'How much lumber came in, in the unit lumber is priced in.'],
+  f_perload: ['MBF received ÷ number of loads that have board feet entered.', 'The average size of a load. A railcar usually carries several truckloads\' worth.'],
+  f_freight: ['Total freight (line-haul + reload / handling + final delivery + other) ÷ total MBF. Loads with no board feet are left out.', 'What it cost to move each thousand board feet. Lower is cheaper.'],
+  f_lumber: ['Total Lumber Cost ÷ MBF, using only loads that have a lumber cost entered.', 'The price paid for the lumber itself.'],
+  f_landed: ['(Lumber cost + freight) ÷ MBF, using loads that have both.', 'What each MBF really cost once it arrived.'],
+  f_total: ['Sum of every freight charge on those loads.', 'Dollars spent on freight in the period.'],
+  f_transit: ['Average of Date Received minus Ship Date, for loads that have both dates.', 'How long loads spent on the way. Time in transit uses up part of the usage window before the unit is tagged.'],
+  c_loads: ['One dot per load: that load\'s total freight ÷ its MBF, placed on the date received.', 'Shows how freight cost per MBF changes from load to load and over time.'],
+  c_parts: ['Each freight column on the Shipments tab, added up and ÷ total MBF for that mode, stacked.', 'Shows what the cost is made of. Rail can be cheap on line-haul but adds reload and delivery.'],
+  s_loads: ['Shipments rows received in the period, newest first.', 'The loads behind the numbers above.'],
+  l_mbf: ['Board Feet ÷ 1,000 for this load.', 'Size of the load.'],
+  l_freight: ['Line-haul + reload / handling + final delivery + other for this load.', 'Everything paid to get this load here, not counting the lumber.'],
+  l_per: ['This load\'s freight ÷ its MBF.', 'Freight cost per thousand board feet on this one load.'],
+  l_landed: ['(This load\'s lumber cost + freight) ÷ its MBF.', 'What each MBF on this load cost once it arrived.'],
+  l_transit: ['Date Received minus Ship Date.', 'Days this load was on the way.'],
+
+  // By yard
+  s_yard: ['For each yard: rail cost to the Reload plus your in-house trucking cost to that yard, set against what an outside company charged to truck it straight to that yard.', 'Which way is cheaper to get lumber to each yard.'],
+  y_miles: ['Google Maps driving miles from the Reload\'s address to this location\'s address (Locations tab, column E).', 'How far your truck drives one way.'],
+  y_trip: ['Average total cost (driver pay + fuel + other) of trips to this yard on the In-House Trips tab. With no trips logged, miles × miles counted per trip × cost per mile.', 'What one run of your truck to this yard costs.'],
+  y_inhouse: ['Total cost of trips to this yard ÷ total MBF hauled. Uses trips in the period; if none, all trips ever logged; if none, the estimate on the Locations tab.', 'What your own trucking adds to each MBF going to this yard.'],
+  y_reload: ['Rail loads in the period: (line-haul + reload / handling + other) ÷ MBF. Final Delivery is left out, because your trucks do that leg.', 'Cost to get each MBF by rail as far as the Reload.'],
+  y_via: ['Rail at Reload $/MBF + In-house $/MBF.', 'Full freight cost per MBF for lumber that comes by rail and your truck brings to this yard.'],
+  y_direct: ['Truck loads with Delivered To set to this yard: total freight ÷ total MBF.', 'What the outside trucking company charges per MBF to bring it straight here.'],
+  y_cheaper: ['Whichever of Rail via Reload and Direct truck is lower.', 'The cheaper way to get lumber to this yard in this period.'],
+  y_diff: ['The gap between Rail via Reload and Direct truck, per MBF.', 'How much the cheaper route saves on each MBF. Multiply by MBF received for dollars.'],
+  y_moved: ['"Moved" entries in the Log from the Reload to this yard, in the period.', 'Units your crew actually brought from the Reload to this yard.'],
+
+  // Other sections
+  s_ooo: ['Every "Removed" entry in the period where an older unit of the same material was in stock at that moment.', 'The times newer stock was used ahead of older stock.'],
+  o_age: ['Date used minus that unit\'s received date.', 'How new the unit was when it was used.'],
+  o_wait: ['Date used minus the older unit\'s received date.', 'How long the older unit had already been waiting when it was passed over.'],
+  s_check: ['Compares where each unit should be according to the Log with what the Tags tab says now.', 'Each item is a change the Log didn\'t see, usually a hand edit in the sheet.'],
+  s_aging: ['All in-stock units, sorted by how much of their usage window they have used.', 'The full first in, first out line-up across every material.'],
+  a_used: ['Age ÷ Usage Window, as a percent.', 'Over 100% means the unit is past its window.'],
+  a_status: ['Past window when Window used is 100% or more; Within window when under; No window set when the material has no Usage Window.', 'Whether the unit is still inside the time leadership allows.'],
+  s_activity: ['Every Log entry for the material and period picked, newest first. "Used" means marked Open; "Received" means Assigned.', 'The raw history behind every number above.']
+};
+const info = k => INFO[k] ? `<button type="button" class="i" data-info="${k}" aria-label="How this is worked out">i</button>` : '';
+
+(function infoPopover() {
+  const pop = document.createElement('div');
+  pop.id = 'pop'; pop.hidden = true; document.body.appendChild(pop);
+  let pinned = null;
+  function show(btn) {
+    const d = INFO[btn.dataset.info]; if (!d) return;
+    pop.innerHTML = `<b>How it's worked out</b><p>${d[0]}</p><b>What it means</b><p>${d[1]}</p>`;
+    pop.hidden = false;
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(r.left + scrollX - 12, scrollX + document.documentElement.clientWidth - w - 8)) + 'px';
+    const below = r.bottom + 8 + pop.offsetHeight < innerHeight;
+    pop.style.top = (below ? r.bottom + scrollY + 6 : r.top + scrollY - pop.offsetHeight - 6) + 'px';
+  }
+  function hide() { pop.hidden = true; if (pinned) pinned.classList.remove('on'); pinned = null; }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.i');
+    if (b) { e.preventDefault(); if (pinned === b) return hide(); if (pinned) pinned.classList.remove('on'); pinned = b; b.classList.add('on'); show(b); return; }
+    if (!e.target.closest('#pop')) hide();
+  });
+  document.addEventListener('pointerover', e => { const b = e.target.closest('.i'); if (b && e.pointerType === 'mouse' && !pinned) show(b); });
+  document.addEventListener('pointerout', e => { const b = e.target.closest('.i'); if (b && e.pointerType === 'mouse' && !pinned) pop.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  addEventListener('resize', hide);
+  document.querySelectorAll('[data-i]').forEach(el => el.insertAdjacentHTML('beforeend', info(el.dataset.i)));
+})();
+
+/* ===== Load ===== */
+let loadBusy = false;
+async function load() {
+  if (loadBusy) return;
+  loadBusy = true;
+  try { await loadInner(); } finally { loadBusy = false; }
+}
+async function loadInner() {
+  $('err').classList.add('hidden');
+  if (DEMO || !App.configured()) {
+    DATA = demoData();
+    $('demo').classList.remove('hidden');
+  } else {
+    try {
+      await App.ready({ need: 'leader' });
+      let j = await App.get({ action: 'dashboard' });
+      if (j.auth) { await App.reauth(j.error, 'leader'); j = await App.get({ action: 'dashboard' }); }
+      if (j.error) throw new Error(j.error);
+      DATA = j;
+    } catch (e) {
+      $('err').textContent = 'Could not load data from the sheet: ' + e.message;
+      $('err').classList.remove('hidden');
+      if (!DATA) return;
+    }
+  }
+  M = build(DATA);
+  renderAll();
+}
+
+/* ===== Model: replay the Log to know when each unit came in and where it went ===== */
+function build(d) {
+  const now = Date.now();
+  const matInfo = {};
+  (d.materials || []).forEach(m => { matInfo[m.name.trim().toLowerCase()] = m; });
+  const info = name => matInfo[String(name || '').trim().toLowerCase()] || { name, usageDays: null, qtyPerUnit: null };
+
+  const ev = (d.log || []).map(e => Object.assign({}, e, { t: Date.parse(e.ts), kind: kindOf(e.action) }))
+    .filter(e => !isNaN(e.t)).sort((a, b) => a.t - b.t);
+
+  const live = {}, removals = [], flags = {};
+  ev.forEach(e => {
+    if (e.kind === 'in') {
+      live[e.tag] = { tag: e.tag, material: e.material, location: e.to, received: e.t };
+    } else if (e.kind === 'move') {
+      if (live[e.tag]) live[e.tag].location = e.to;
+    } else if (e.kind === 'out') {
+      const u = live[e.tag];
+      const rec = u ? u.received : null;
+      let older = null;
+      if (rec != null) {
+        Object.values(live).forEach(x => {
+          if (x.tag !== e.tag && same(x.material, e.material) && x.received < rec && (!older || x.received < older.received)) older = x;
+        });
+      }
+      removals.push({ tag: e.tag, material: e.material, t: e.t, from: e.from, to: e.to, received: rec,
+        older: older ? { tag: older.tag, location: older.location, received: older.received } : null });
+      delete live[e.tag];
+    } else if (e.kind === 'flag') {
+      flags[e.tag] = { t: e.t, note: e.to };
+    }
+  });
+
+  const units = (d.tags || []).filter(t => t.state === 'active').map(t => {
+    const l = live[t.id];
+    const fromLog = l && same(l.material, t.material);
+    const received = fromLog ? l.received : (Date.parse(t.updated) || null);
+    const m = info(t.material);
+    const age = received == null ? null : (now - received) / DAY;
+    const win = m.usageDays > 0 ? m.usageDays : null;
+    const pct = win && age != null ? age / win : null;
+    const level = pct == null ? 'none' : pct >= 1 ? 'over' : 'ok';
+    const f = flags[t.id];
+    return { tag: t.id, material: t.material, location: t.location, received, estimated: !fromLog,
+      age, win, pct, level, flag: f && (received == null || f.t >= received) ? f : null };
+  });
+
+  const activeIds = new Set(units.map(u => u.tag));
+  const check = {
+    noLog: units.filter(u => !live[u.tag]),
+    logOnly: Object.values(live).filter(l => !activeIds.has(l.tag)),
+    differ: units.filter(u => live[u.tag] && (!same(live[u.tag].location, u.location) || !same(live[u.tag].material, u.material)))
+      .map(u => ({ u, l: live[u.tag] }))
+  };
+
+  const names = new Set();
+  (d.materials || []).forEach(m => names.add(m.name.trim()));
+  units.forEach(u => u.material && names.add(u.material));
+  ev.forEach(e => e.material && e.kind !== 'flag' && names.add(e.material));
+  const firstT = ev.length ? ev[0].t : now;
+
+  return { now, ev, units, removals, flags, check, info, materials: [...names].sort(), firstT };
+}
+
+function kindOf(action) {
+  const a = String(action || '').toLowerCase();
+  if (a === 'assigned') return 'in';
+  if (a === 'moved') return 'move';
+  if (a === 'removed') return 'out';
+  if (a.startsWith('flagged')) return 'flag';
+  return 'other';
+}
+
+/* ===== Render ===== */
+function renderAll() {
+  $('title').textContent = (DATA.company ? DATA.company + ' · ' : '') + LOOK.title;
+  $('sub').textContent = 'Updated ' + fmtTime(DATA.generated ? Date.parse(DATA.generated) : Date.now());
+  renderKpis();
+  renderFifo();
+  fillMaterialSelect();
+  renderPeriod();
+  renderCheck();
+  renderAging();
+}
+
+function renderKpis() {
+  const u = M.units;
+  const over = u.filter(x => x.level === 'over').length;
+  const oldest = u.filter(x => x.age != null).sort((a, b) => b.age - a.age)[0];
+  const since = addDays(dayStart(M.now), -30);
+  const outs = M.removals.filter(r => r.t >= since);
+  const ooo = outs.filter(r => r.older).length;
+  const issues = M.check.noLog.length + M.check.logOnly.length + M.check.differ.length;
+  const k = (v, l, cls, key) => `<div class="kpi ${cls || ''}"><div class="v">${v}</div><div class="l">${l}${info(key)}</div></div>`;
+  $('kpis').innerHTML =
+    k(u.length, 'Units in stock', '', 'k_stock') +
+    k(over, 'Past usage window', over ? 'over' : 'ok', 'k_past') +
+    k(oldest ? days(oldest.age * DAY) + ' d' : '—', oldest ? 'Oldest unit: ' + esc(oldest.tag) : 'Oldest unit', '', 'k_oldest') +
+    k(outs.length ? Math.round(100 * (outs.length - ooo) / outs.length) + '%' : '—', `Used in FIFO order (last 30 days, ${outs.length} used)`, outs.length && ooo ? 'soon' : '', 'k_fifo') +
+    k(issues, 'Data check items', issues ? 'soon' : 'ok', 'k_check');
+}
+
+function renderFifo() {
+  const by = {};
+  M.units.forEach(u => (by[u.material] = by[u.material] || []).push(u));
+  const groups = Object.keys(by).map(mat => {
+    const list = by[mat].sort((a, b) => (a.received ?? Infinity) - (b.received ?? Infinity));
+    return { mat, list, next: list[0] };
+  }).sort((a, b) => LEVEL_RANK[a.next.level] - LEVEL_RANK[b.next.level] || (b.next.pct ?? -1) - (a.next.pct ?? -1) || (b.next.age ?? 0) - (a.next.age ?? 0));
+
+  if (!groups.length) { $('fifo').innerHTML = '<div class="empty">Nothing is in stock right now.</div>'; return; }
+  $('fifo').innerHTML = `<table><thead><tr>
+      <th>Material</th><th class="num">In stock${info('t_instock')}</th><th>Use next${info('t_usenext')}</th><th>Location${info('t_location')}</th><th>Received${info('t_received')}</th>
+      <th class="num">Age${info('t_age')}</th><th class="num">Window${info('t_window')}</th></tr></thead><tbody>` +
+    groups.map(g => {
+      const n = g.next;
+      return `<tr>
+        <td style="white-space:nowrap"><b>${esc(g.mat)}</b></td>
+        <td class="num">${g.list.length}</td>
+        <td><span class="tag">${esc(n.tag)}</span>${n.flag ? `<div class="flagged">Flagged ${fmtShort(n.flag.t)}${n.flag.note ? ' · ' + esc(n.flag.note) : ''}</div>` : ''}</td>
+        <td>${esc(n.location)}</td>
+        <td>${fmtDate(n.received)}${n.estimated ? '<div class="est">from sheet date</div>' : ''}</td>
+        <td class="num">${n.age == null ? '—' : days(n.age * DAY) + ' d'}</td>
+        <td class="num">${n.win ? n.win + ' d' : '—'}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+
+function fillMaterialSelect() {
+  const sel = $('mat');
+  const keep = view.material || store.get('dash.material') || '';
+  sel.innerHTML = '<option value="">All materials</option>' + M.materials.map(m => `<option>${esc(m)}</option>`).join('');
+  sel.value = M.materials.some(m => m === keep) ? keep : '';
+  view.material = sel.value;
+  if (view.from == null) setRange(view.days, true);
+}
+
+function setRange(d, silent) {
+  view.days = d;
+  const end = dayStart(M.now);
+  view.to = end;
+  view.from = d === 0 ? dayStart(M.firstT) : addDays(end, -(d - 1));
+  document.querySelectorAll('#ranges button').forEach(b => b.classList.toggle('on', Number(b.dataset.d) === d));
+  $('from').value = toInput(view.from);
+  $('to').value = toInput(view.to);
+  if (!silent) renderPeriod();
+}
+
+const matches = m => !view.material || same(m, view.material);
+
+// Units in stock per location at the end of each day in the period.
+function stockSeries(from, to) {
+  const live = {}, out = [], locs = new Set();
+  let i = 0;
+  const ev = M.ev;
+  for (let d = dayStart(Math.min(from, M.firstT)); d <= to; d = addDays(d, 1)) {
+    const end = addDays(d, 1);
+    while (i < ev.length && ev[i].t < end) {
+      const e = ev[i++];
+      if (e.kind === 'in') live[e.tag] = { material: e.material, location: e.to };
+      else if (e.kind === 'move' && live[e.tag]) live[e.tag].location = e.to;
+      else if (e.kind === 'out') delete live[e.tag];
+    }
+    if (d < from) continue;
+    const c = {};
+    Object.values(live).forEach(u => { if (matches(u.material)) { c[u.location] = (c[u.location] || 0) + 1; locs.add(u.location); } });
+    out.push({ d, c });
+  }
+  return { days: out, locs: [...locs].sort() };
+}
+
+function countAt(t) {
+  const live = {};
+  M.ev.forEach(e => {
+    if (e.t >= t) return;
+    if (e.kind === 'in') live[e.tag] = e.material;
+    else if (e.kind === 'out') delete live[e.tag];
+  });
+  return Object.values(live).filter(matches).length;
+}
+
+function periodNumbers(from, toEnd) {
+  const inP = e => e.t >= from && e.t < toEnd && matches(e.material);
+  const received = M.ev.filter(e => e.kind === 'in' && inP(e));
+  const moved = M.ev.filter(e => e.kind === 'move' && inP(e));
+  const used = M.removals.filter(inP);
+  return { received, moved, used, ooo: used.filter(r => r.older), start: countAt(from), end: countAt(toEnd) };
+}
+
+function renderPeriod() {
+  const from = view.from, toEnd = addDays(view.to, 1);
+  const len = Math.round((toEnd - from) / DAY);
+  const p = periodNumbers(from, toEnd);
+  const prev = periodNumbers(addDays(from, -len), from);
+  const label = view.material || 'all materials';
+  const change = p.end - p.start;
+
+  // Story
+  const lines = [];
+  lines.push(`From ${fmtDate(from)} to ${fmtDate(view.to)}, stock of <b>${esc(label)}</b> went from ${p.start} to ${p.end} units (${change > 0 ? '+' : ''}${change}). ` +
+    `${plural(p.received.length, 'unit')} came in and ${p.used.length} ${p.used.length === 1 ? 'was' : 'were'} used.`);
+  if (p.received.length > p.used.length && p.used.length) lines.push(`More came in than went out, so stock built up. If this material is not being used faster, the oldest units will keep getting older.`);
+  if (p.used.length > p.received.length) lines.push(`More went out than came in, so stock went down.`);
+  if (prev.used.length || prev.received.length) {
+    const dir = (a, b) => a > b ? 'up' : a < b ? 'down' : 'the same';
+    lines.push(`Compared with the ${len} days before: received is ${dir(p.received.length, prev.received.length)} (${prev.received.length} → ${p.received.length}), used is ${dir(p.used.length, prev.used.length)} (${prev.used.length} → ${p.used.length}).`);
+  }
+  if (p.ooo.length) {
+    const r = p.ooo[0];
+    lines.push(`${p.ooo.length} of ${p.used.length} used ${p.ooo.length === 1 ? 'unit was' : 'units were'} taken while an older unit sat in stock. For example, ${esc(r.tag)} was used on ${fmtShort(r.t)} while ${esc(r.older.tag)} at ${esc(r.older.location)} had been waiting ${days(r.t - r.older.received)} days.`);
+  } else if (p.used.length) {
+    lines.push(`Every unit used in this period was the oldest one available. FIFO was followed.`);
+  }
+  const stale = M.units.filter(u => matches(u.material) && u.level === 'over')
+    .sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0));
+  if (stale.length) {
+    const s = stale[0];
+    lines.push(`Right now ${plural(stale.length, 'unit')} ${stale.length === 1 ? 'is' : 'are'} past the usage window. The oldest is <b>${esc(s.tag)}</b> (${esc(s.material)}) at ${esc(s.location)}, ${days(s.age * DAY)} days in stock against a ${s.win}-day window. It should be the next one used.`);
+  }
+  const checkN = M.check.noLog.concat(M.check.logOnly).filter(x => matches(x.material)).length + M.check.differ.filter(x => matches(x.u.material)).length;
+  if (checkN) lines.push(`${plural(checkN, 'unit')} ${checkN === 1 ? 'does' : 'do'} not match between the Log and the Tags tab (see Data check). Changes made by hand in the sheet are not in the Log, so they can look like a loss or a gain.`);
+  $('story').innerHTML = lines.map((l, i) => `<p>${l}${i === 0 ? info('s_story') : ''}</p>`).join('');
+
+  // Stats
+  const s = (v, l, c, key) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}${info(key)}</div>${c ? `<div class="c">${c}</div>` : ''}</div>`;
+  const vs = (a, b) => `previous ${len} days: ${b}`;
+  $('stats').innerHTML =
+    s(p.start, 'At start', '', 'p_start') + s(p.end, 'At end', '', 'p_end') +
+    s((change > 0 ? '+' : '') + change, 'Change', '', 'p_change') +
+    s(p.received.length, 'Received', vs(p.received.length, prev.received.length), 'p_received') +
+    s(p.used.length, 'Used', vs(p.used.length, prev.used.length), 'p_used') +
+    s(p.moved.length, 'Moved between locations', '', 'p_moved') +
+    s(p.ooo.length, 'Used out of order', '', 'p_ooo');
+
+  drawCharts(from, view.to);
+  renderOoo(p.ooo);
+  renderActivity(from, toEnd);
+  renderFreight(from, toEnd);
+}
+
+/* ===== By yard: rail via the Reload + our trucking, vs direct truck ===== */
+const placesOf = () => (DATA.places && DATA.places.places) || [];
+const isReload = p => /reload/i.test(p.type || '');
+const yardList = () => placesOf().filter(p => p.active && !isReload(p));
+
+function renderYards(list, from, toEnd) {
+  const yards = yardList();
+  const reloads = placesOf().filter(isReload).map(p => p.name);
+  const tr = (DATA.places && DATA.places.trucking) || {};
+  const cpm = tr.costPerMile > 0 ? tr.costPerMile : null;
+  const perTrip = tr.milesPerTrip > 0 ? tr.milesPerTrip : 2;
+  const mbfTrip = tr.mbfPerTrip > 0 ? tr.mbfPerTrip : null;
+
+  if (!yards.length) {
+    $('yStory').innerHTML = '<p>Set each location\'s Type on the Locations tab (Yard or Reload) to see this comparison.</p>';
+    $('fYards').innerHTML = ''; return;
+  }
+
+  // Rail cost delivered to the Reload: line-haul + reload handling + other. Final Delivery is left out,
+  // because here your own trucks do that leg and are costed from mileage.
+  const rail = list.filter(s => s.mode === 'Rail' && s.bf);
+  const railMbf = rail.reduce((a, s) => a + s.bf, 0) / 1000;
+  const railAtReload = railMbf ? rail.reduce((a, s) => a + s.lineHaul + s.reload + s.other, 0) / railMbf : null;
+
+  const needs = [];
+  if (!reloads.length) needs.push('Type "Reload" for the reload on the Locations tab');
+
+  // In-house cost per yard: the average of real trips logged on the In-House Trips tab.
+  // Trips in the selected period first; if none, every trip ever logged to that yard;
+  // if none at all, the cost-per-mile estimate from the Locations tab.
+  const trips = (DATA.trips || []).map(t => {
+    const cost = (+t.driver || 0) + (+t.fuel || 0) + (+t.other || 0);
+    return Object.assign({}, t, { t: Date.parse(t.date), cost, bf: +t.boardFeet > 0 ? +t.boardFeet : null });
+  }).filter(t => !isNaN(t.t) && t.bf && t.cost > 0 && (!t.from || !reloads.length || reloads.some(r => same(r, t.from))));
+  const avgTrips = ts => {
+    const mbf = ts.reduce((a, t) => a + t.bf, 0) / 1000;
+    return { n: ts.length, per: ts.reduce((a, t) => a + t.cost, 0) / mbf, trip: ts.reduce((a, t) => a + t.cost, 0) / ts.length };
+  };
+
+  const rows = yards.map(y => {
+    const direct = list.filter(s => s.mode === 'Truck' && s.bf && same(s.deliveredTo, y.name));
+    const dMbf = direct.reduce((a, s) => a + s.bf, 0) / 1000;
+    const directPer = dMbf ? direct.reduce((a, s) => a + s.freight, 0) / dMbf : null;
+    const miles = typeof y.miles === 'number' ? y.miles : null;
+    const toYard = trips.filter(t => same(t.to, y.name));
+    const inPeriod = toYard.filter(t => t.t >= from && t.t < toEnd);
+    let ours = null, trip = null, source = '', nTrips = 0;
+    if (inPeriod.length) { const a = avgTrips(inPeriod); ours = a.per; trip = a.trip; nTrips = a.n; source = 'period'; }
+    else if (toYard.length) { const a = avgTrips(toYard); ours = a.per; trip = a.trip; nTrips = a.n; source = 'all'; }
+    else if (miles != null && cpm && mbfTrip) { trip = miles * perTrip * cpm; ours = trip / mbfTrip; source = 'estimate'; }
+    const viaRail = railAtReload != null && ours != null ? railAtReload + ours : null;
+    const moved = M.ev.filter(e => e.kind === 'move' && e.t >= from && e.t < toEnd && reloads.some(r => same(r, e.from)) && same(e.to, y.name)).length;
+    return { y, miles, trip, ours, source, nTrips, viaRail, directPer, directLoads: direct.length, moved };
+  });
+
+  // Story
+  const lines = [];
+  if (needs.length) lines.push(`To finish this comparison, fill in ${needs.join(', ')}.`);
+  if (railAtReload == null) lines.push('No rail loads with board feet in this period, so there is no rail cost at the Reload to build on.');
+  rows.forEach(r => {
+    const name = `<b>${esc(r.y.name)}</b>`;
+    const head = r.miles != null ? `${name} (${r.miles.toLocaleString()} miles from the Reload)` : name;
+    if (r.ours == null) { lines.push(`${head}: no in-house trips to ${esc(r.y.name)} logged yet. Add them on the In-House Trips tab${r.miles == null ? '' : ', or fill in the estimate settings on the Locations tab'}.`); return; }
+    const basis = r.source === 'period' ? `average of ${plural(r.nTrips, 'trip')} in this period`
+      : r.source === 'all' ? `average of all ${plural(r.nTrips, 'trip')} logged; none in this period`
+      : 'estimate from cost per mile, no trips logged yet';
+    const oursTxt = `your trucks add ${money(r.ours)} per MBF (${money(r.trip, 0)} a trip, ${basis})`;
+    if (r.viaRail != null && r.directPer != null) {
+      const d = r.directPer - r.viaRail;
+      lines.push(`${head}: ${oursTxt}, so rail through the Reload comes to ${money(r.viaRail)} per MBF against ${money(r.directPer)} for trucks straight to ${esc(r.y.name)}. ` +
+        (Math.abs(d) < 0.005 ? 'They cost the same.' : d > 0 ? `<b>Rail through the Reload is cheaper by ${money(d)} per MBF.</b>` : `<b>Direct truck is cheaper by ${money(-d)} per MBF.</b>`));
+    } else if (r.viaRail != null) {
+      lines.push(`${head}: ${oursTxt}, so rail through the Reload comes to ${money(r.viaRail)} per MBF. No truckloads went straight to ${esc(r.y.name)} in this period to compare with.`);
+    } else {
+      lines.push(`${head}: ${oursTxt}.${r.directPer != null ? ` Trucks straight to ${esc(r.y.name)} cost ${money(r.directPer)} per MBF.` : ''}`);
+    }
+  });
+  $('yStory').innerHTML = lines.map(l => `<p>${l}</p>`).join('');
+
+  const better = r => r.viaRail == null || r.directPer == null ? '—'
+    : Math.abs(r.directPer - r.viaRail) < 0.005 ? 'Same'
+    : r.viaRail < r.directPer ? `<span style="color:${MODE_COLOR.Rail};font-weight:600">Rail via Reload</span>` : `<span style="color:${MODE_COLOR.Truck};font-weight:600">Direct truck</span>`;
+  $('fYards').innerHTML = `<table><thead><tr><th>Yard</th><th class="num">Miles from Reload${info('y_miles')}</th><th class="num">In-house, per trip${info('y_trip')}</th>
+      <th class="num">In-house $/MBF${info('y_inhouse')}</th><th class="num">Rail at Reload $/MBF${info('y_reload')}</th><th class="num">Rail via Reload $/MBF${info('y_via')}</th>
+      <th class="num">Direct truck $/MBF${info('y_direct')}</th><th>Cheaper${info('y_cheaper')}</th><th class="num">Difference $/MBF${info('y_diff')}</th><th class="num">Units moved from Reload${info('y_moved')}</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td><b>${esc(r.y.name)}</b></td>
+      <td class="num">${r.miles == null ? '<span class="est">no address</span>' : r.miles.toLocaleString()}</td>
+      <td class="num">${money(r.trip, 0)}</td>
+      <td class="num">${money(r.ours)}${r.source ? `<div class="est">${r.source === 'period' ? plural(r.nTrips, 'trip') : r.source === 'all' ? plural(r.nTrips, 'trip') + ', all time' : 'estimate'}</div>` : ''}</td>
+      <td class="num">${money(railAtReload)}</td>
+      <td class="num"><b>${money(r.viaRail)}</b></td>
+      <td class="num"><b>${money(r.directPer)}</b>${r.directLoads ? `<div class="est">${plural(r.directLoads, 'load')}</div>` : ''}</td>
+      <td>${better(r)}</td>
+      <td class="num">${r.viaRail != null && r.directPer != null ? money(Math.abs(r.directPer - r.viaRail)) : '—'}</td>
+      <td class="num">${r.moved}</td></tr>`).join('') + '</tbody></table>' +
+    `<div class="note">In-house cost is total trip cost (driver pay + fuel + other) ÷ MBF hauled, from the In-House Trips tab. A yard with no trips logged uses the estimate on the Locations tab instead (miles × ${perTrip} × ${cpm ? money(cpm) : 'cost per mile'} ÷ ${mbfTrip ? mbfTrip + ' MBF' : 'MBF per trip'}). Direct truck is what the outside trucking company charged.</div>`;
+}
+
+/* ===== Truck vs rail ===== */
+const MODE_COLOR = { Truck: '#2563a8', Rail: '#991a1a' };
+const money = (n, dp = 2) => n == null || isNaN(n) ? '—' : '$' + n.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const mbfText = bf => (bf / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
+const modeOf = m => /^rail/i.test(m) ? 'Rail' : /^truck/i.test(m) ? 'Truck' : '';
+
+function shipmentsIn(from, toEnd) {
+  return (DATA.shipments || []).map(s => {
+    const parts = { lineHaul: +s.lineHaul || 0, reload: +s.reload || 0, delivery: +s.delivery || 0, other: +s.other || 0 };
+    const freight = parts.lineHaul + parts.reload + parts.delivery + parts.other;
+    const bf = +s.boardFeet > 0 ? +s.boardFeet : null;
+    const t = Date.parse(s.received), ts = Date.parse(s.shipped);
+    return Object.assign({}, s, parts, { t, mode: modeOf(s.mode), freight, bf,
+      perMBF: bf ? freight / (bf / 1000) : null,
+      landed: bf && s.lumber > 0 ? (s.lumber + freight) / (bf / 1000) : null,
+      transit: isNaN(ts) ? null : Math.round((t - ts) / DAY) });
+  }).filter(s => s.mode && !isNaN(s.t) && s.t >= from && s.t < toEnd).sort((a, b) => a.t - b.t);
+}
+
+// Weighted: total dollars divided by total MBF, the way freight is compared across loads of different sizes.
+function modeTotals(list) {
+  const priced = list.filter(s => s.bf);
+  const mbf = priced.reduce((a, s) => a + s.bf, 0) / 1000;
+  const sum = k => priced.reduce((a, s) => a + s[k], 0);
+  const withLumber = priced.filter(s => s.lumber > 0);
+  const lMbf = withLumber.reduce((a, s) => a + s.bf, 0) / 1000;
+  const transit = list.filter(s => s.transit != null);
+  return {
+    loads: list.length, priced: priced.length, missingBf: list.length - priced.length, mbf,
+    perMBF: mbf ? sum('freight') / mbf : null,
+    parts: mbf ? { lineHaul: sum('lineHaul') / mbf, reload: sum('reload') / mbf, delivery: sum('delivery') / mbf, other: sum('other') / mbf } : null,
+    freight: sum('freight'),
+    landed: lMbf ? withLumber.reduce((a, s) => a + s.lumber + s.freight, 0) / lMbf : null,
+    lumberPerMBF: lMbf ? withLumber.reduce((a, s) => a + s.lumber, 0) / lMbf : null,
+    perLoad: priced.length ? mbf / priced.length : null,
+    transit: transit.length ? transit.reduce((a, s) => a + s.transit, 0) / transit.length : null
+  };
+}
+
+function renderFreight(from, toEnd) {
+  const list = shipmentsIn(from, toEnd);
+  const T = modeTotals(list.filter(s => s.mode === 'Truck'));
+  const R = modeTotals(list.filter(s => s.mode === 'Rail'));
+
+  // Story
+  const lines = [];
+  if (!list.length) {
+    lines.push((DATA.shipments || []).length
+      ? 'No loads were received in this period. Pick a longer period above.'
+      : 'No loads on the Shipments tab yet. Add one row per truckload or railcar, with the board feet from the mill tally and each freight charge, and the comparison appears here.');
+  } else if (T.perMBF != null && R.perMBF != null) {
+    const diff = T.perMBF - R.perMBF;
+    if (Math.abs(diff) < 0.005) lines.push(`Truck and rail cost the same in freight: ${money(R.perMBF)} per MBF.`);
+    else if (diff > 0) lines.push(`<b>Rail was cheaper by ${money(diff)} per MBF</b> (rail ${money(R.perMBF)}, truck ${money(T.perMBF)}). On the ${mbfText(R.mbf * 1000)} MBF that came by rail, that is about <b>${money(diff * R.mbf, 0)} saved</b> compared with trucking it.`);
+    else lines.push(`<b>Truck was cheaper by ${money(-diff)} per MBF</b> (truck ${money(T.perMBF)}, rail ${money(R.perMBF)}). The ${mbfText(R.mbf * 1000)} MBF that came by rail cost about <b>${money(-diff * R.mbf, 0)} more</b> than trucking it would have.`);
+    if (R.parts && (R.parts.reload || R.parts.delivery)) {
+      lines.push(`Rail line-haul alone was ${money(R.parts.lineHaul)} per MBF. Reload handling added ${money(R.parts.reload)} and the final delivery to the yard added ${money(R.parts.delivery)}${R.parts.other ? `, plus ${money(R.parts.other)} in other charges` : ''}. Those extra steps are what decide whether rail really comes out ahead.`);
+    }
+    if (T.landed != null && R.landed != null) {
+      const ld = T.landed - R.landed;
+      lines.push(`With the lumber price included (landed cost), rail came to ${money(R.landed)} per MBF and truck ${money(T.landed)}${Math.abs(ld) >= 0.005 ? `, a ${money(Math.abs(ld))} difference in favor of ${ld > 0 ? 'rail' : 'truck'}` : ''}.`);
+    }
+    if (T.transit != null && R.transit != null) {
+      lines.push(`Rail loads took ${R.transit.toFixed(1)} days on average from ship date to receipt, truck ${T.transit.toFixed(1)} days. Longer transit means less of the usage window is left once the lumber is tagged.`);
+    }
+  } else {
+    const only = T.perMBF != null ? ['Truck', T] : R.perMBF != null ? ['Rail', R] : null;
+    lines.push(only ? `Only ${only[0].toLowerCase()} loads have board feet in this period (${money(only[1].perMBF)} per MBF in freight). A comparison needs at least one truck load and one rail load with board feet.`
+                    : 'None of the loads in this period have board feet entered, so a cost per MBF can\'t be worked out.');
+  }
+  if (R.loads && yardList().length) lines.push('These rail figures stop at the Reload. The cost of bringing it on to each yard with your own trucks is added in the yard comparison below.');
+  const missing = T.missingBf + R.missingBf;
+  if (missing) lines.push(`${plural(missing, 'load')} in this period ${missing === 1 ? 'has' : 'have'} no board feet entered and ${missing === 1 ? 'is' : 'are'} left out of the $/MBF figures.`);
+  $('fStory').innerHTML = lines.map(l => `<p>${l}</p>`).join('');
+
+  // Side-by-side table
+  const row = (label, t, r, fmt, key) => `<tr><td>${label}${info(key)}</td><td class="num">${fmt(t)}</td><td class="num">${fmt(r)}</td></tr>`;
+  const n0 = v => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  $('fModes').innerHTML = !list.length ? '' : `<table style="max-width:620px"><thead><tr><th></th>
+      <th class="num" style="color:${MODE_COLOR.Truck}">Truck</th><th class="num" style="color:${MODE_COLOR.Rail}">Rail</th></tr></thead><tbody>` +
+    row('Loads received', T.loads, R.loads, n0, 'f_loads') +
+    row('MBF received', T.mbf, R.mbf, n0, 'f_mbf') +
+    row('Average MBF per load', T.perLoad, R.perLoad, n0, 'f_perload') +
+    row('<b>Freight per MBF</b>', T.perMBF, R.perMBF, v => `<b>${money(v)}</b>`, 'f_freight') +
+    row('Lumber price per MBF', T.lumberPerMBF, R.lumberPerMBF, money, 'f_lumber') +
+    row('<b>Landed cost per MBF</b> (lumber + freight)', T.landed, R.landed, v => `<b>${money(v)}</b>`, 'f_landed') +
+    row('Total freight paid', T.priced ? T.freight : null, R.priced ? R.freight : null, v => money(v, 0), 'f_total') +
+    row('Average transit days', T.transit, R.transit, v => v == null ? '—' : v.toFixed(1), 'f_transit') +
+    '</tbody></table>';
+
+  renderYards(list, from, toEnd);
+
+  // Charts
+  if (typeof Chart === 'undefined') return;
+  if (charts.loads) charts.loads.destroy();
+  charts.loads = new Chart($('cLoads'), {
+    type: 'scatter',
+    data: { datasets: ['Truck', 'Rail'].map(m => ({ label: m, backgroundColor: MODE_COLOR[m], borderColor: MODE_COLOR[m], pointRadius: 5,
+      data: list.filter(s => s.mode === m && s.perMBF != null).map(s => ({ x: s.t, y: +s.perMBF.toFixed(2), load: s.load })) })) },
+    options: { maintainAspectRatio: false,
+      scales: { x: { type: 'linear', min: from, max: toEnd, ticks: { maxTicksLimit: 7, callback: v => fmtShort(v) } },
+                y: { beginAtZero: true, ticks: { callback: v => '$' + v } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label} ${c.raw.load ? c.raw.load + ' ' : ''}· ${fmtShort(c.raw.x)} · ${money(c.raw.y)}/MBF` } } } }
+  });
+  if (charts.parts) charts.parts.destroy();
+  const P = [['lineHaul', 'Line-haul', '#5c5c66'], ['reload', 'Reload / handling', '#c27a00'], ['delivery', 'Final delivery', '#2f8a4c'], ['other', 'Other charges', '#7a3fa0']];
+  charts.parts = new Chart($('cParts'), {
+    type: 'bar',
+    data: { labels: ['Truck', 'Rail'], datasets: P.map(([k, label, c]) => ({ label, backgroundColor: c,
+      data: [T.parts ? +T.parts[k].toFixed(2) : 0, R.parts ? +R.parts[k].toFixed(2) : 0] })) },
+    options: { maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { callback: v => '$' + v } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${money(c.raw)}/MBF` } } } }
+  });
+
+  // Loads table
+  $('fLoads').innerHTML = !list.length ? '<div class="empty">No loads in this period.</div>' :
+    `<table><thead><tr><th>Received</th><th>Mode</th><th>Delivered to</th><th>Load ID</th><th>Origin</th><th class="num">MBF${info('l_mbf')}</th><th class="num">Freight${info('l_freight')}</th><th class="num">Freight $/MBF${info('l_per')}</th><th class="num">Landed $/MBF${info('l_landed')}</th><th class="num">Transit${info('l_transit')}</th></tr></thead><tbody>` +
+    list.slice().reverse().map(s => `<tr><td>${fmtDate(s.t)}</td><td style="color:${MODE_COLOR[s.mode]};font-weight:600">${s.mode}</td>
+      <td>${esc(s.deliveredTo)}</td><td>${esc(s.load)}</td><td>${esc(s.origin)}</td><td class="num">${s.bf ? mbfText(s.bf) : '<span class="est">missing</span>'}</td>
+      <td class="num">${money(s.freight, 0)}</td><td class="num">${money(s.perMBF)}</td><td class="num">${money(s.landed)}</td>
+      <td class="num">${s.transit == null ? '—' : s.transit + ' d'}</td></tr>`).join('') + '</tbody></table>';
+}
+
+function drawCharts(from, to) {
+  if (typeof Chart === 'undefined') { $('cStock').parentNode.innerHTML = '<div class="empty">Chart library did not load.</div>'; return; }
+  const ser = stockSeries(from, to);
+  const labels = ser.days.map(x => fmtShort(x.d));
+  const ds = ser.locs.map((loc, i) => ({
+    label: loc, data: ser.days.map(x => x.c[loc] || 0), backgroundColor: PALETTE[i % PALETTE.length] + '55',
+    borderColor: PALETTE[i % PALETTE.length], fill: true, stepped: true, pointRadius: 0, borderWidth: 1.5
+  }));
+  if (charts.stock) charts.stock.destroy();
+  charts.stock = new Chart($('cStock'), {
+    type: 'line', data: { labels, datasets: ds },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      scales: { y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { maxTicksLimit: 10 } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+  });
+
+  // Received vs used, by day for short ranges, by week otherwise
+  const span = Math.round((addDays(to, 1) - from) / DAY);
+  const step = span <= 31 ? 1 : 7;
+  const buckets = [];
+  for (let d = from; d <= to; d = addDays(d, step)) buckets.push({ d, end: Math.min(addDays(d, step), addDays(to, 1)), inn: 0, out: 0 });
+  const put = (t, key) => { const b = buckets.find(b => t >= b.d && t < b.end); if (b) b[key]++; };
+  M.ev.forEach(e => { if (e.kind === 'in' && matches(e.material)) put(e.t, 'inn'); });
+  M.removals.forEach(r => { if (matches(r.material)) put(r.t, 'out'); });
+  if (charts.flow) charts.flow.destroy();
+  charts.flow = new Chart($('cFlow'), {
+    type: 'bar',
+    data: { labels: buckets.map(b => (step === 7 ? 'Wk of ' : '') + fmtShort(b.d)),
+      datasets: [{ label: 'Received', data: buckets.map(b => b.inn), backgroundColor: '#2563a8' },
+                 { label: 'Used', data: buckets.map(b => b.out), backgroundColor: '#991a1a' }] },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { maxTicksLimit: 8 } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+  });
+}
+
+function renderOoo(list) {
+  if (!list.length) { $('ooo').innerHTML = '<div class="empty">None in this period.</div>'; return; }
+  $('ooo').innerHTML = `<table><thead><tr><th>Used</th><th>Tag used</th><th class="num">Its age${info('o_age')}</th><th>Older unit waiting</th><th class="num">Waiting${info('o_wait')}</th></tr></thead><tbody>` +
+    list.slice().reverse().map(r => `<tr>
+      <td>${fmtShort(r.t)}</td>
+      <td><span class="tag">${esc(r.tag)}</span><div class="est">${esc(r.material)}</div></td>
+      <td class="num">${r.received == null ? '—' : days(r.t - r.received) + ' d'}</td>
+      <td><span class="tag">${esc(r.older.tag)}</span><div class="est">${esc(r.older.location)}</div></td>
+      <td class="num">${days(r.t - r.older.received)} d</td></tr>`).join('') + '</tbody></table>';
+}
+
+function renderCheck() {
+  const c = M.check, rows = [];
+  c.noLog.forEach(u => rows.push(`<li><span class="tag">${esc(u.tag)}</span> is in stock on the Tags tab (${esc(u.material)}, ${esc(u.location)}) but has no "Assigned" entry in the Log. Its age is taken from the sheet's Updated date.</li>`));
+  c.logOnly.forEach(l => rows.push(`<li><span class="tag">${esc(l.tag)}</span> should be in stock according to the Log (${esc(l.material)}, ${esc(l.location)}) but the Tags tab says otherwise.</li>`));
+  c.differ.forEach(x => rows.push(`<li><span class="tag">${esc(x.u.tag)}</span>: the Log says ${esc(x.l.material)} at ${esc(x.l.location)}, the Tags tab says ${esc(x.u.material)} at ${esc(x.u.location)}.</li>`));
+  $('check').innerHTML = rows.length ? `<ul style="margin:0;padding-left:18px">${rows.join('')}</ul>` : '<div class="empty">The Log and the Tags tab agree.</div>';
+}
+
+function renderAging() {
+  const list = M.units.slice().sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || (b.age ?? 0) - (a.age ?? 0));
+  if (!list.length) { $('aging').innerHTML = '<div class="empty">Nothing is in stock right now.</div>'; return; }
+  const color = { over: 'var(--over)', ok: 'var(--ok)', none: 'var(--none)' };
+  $('aging').innerHTML = `<table><thead><tr><th>Tag</th><th>Material</th><th>Location</th><th>Received${info('t_received')}</th><th class="num">Age${info('t_age')}</th><th class="num">Window${info('t_window')}</th><th>Window used${info('a_used')}</th><th>Status${info('a_status')}</th></tr></thead><tbody>` +
+    list.map(u => `<tr>
+      <td><span class="tag">${esc(u.tag)}</span>${u.flag ? `<div class="flagged">Flagged ${fmtShort(u.flag.t)}</div>` : ''}</td>
+      <td>${esc(u.material)}</td><td>${esc(u.location)}</td>
+      <td>${fmtDate(u.received)}${u.estimated ? '<div class="est">from sheet date</div>' : ''}</td>
+      <td class="num">${u.age == null ? '—' : days(u.age * DAY) + ' d'}</td>
+      <td class="num">${u.win ? u.win + ' d' : '—'}</td>
+      <td>${u.pct == null ? '<span class="est">—</span>' : `<div class="bar"><i style="width:${Math.min(100, u.pct * 100)}%;background:${color[u.level]}"></i></div><div class="est">${Math.round(u.pct * 100)}%</div>`}</td>
+      <td><span class="pill ${u.level}">${LEVEL_TEXT[u.level]}</span></td></tr>`).join('') + '</tbody></table>';
+}
+
+function renderActivity(from, toEnd) {
+  const label = { in: 'Received', move: 'Moved', out: 'Used', flag: 'Flagged: use next', other: '' };
+  const list = M.ev.filter(e => e.t >= from && e.t < toEnd && matches(e.material)).reverse();
+  if (!list.length) { $('activity').innerHTML = '<div class="empty">No activity in this period.</div>'; return; }
+  const shown = list.slice(0, 200);
+  $('activity').innerHTML = `<table><thead><tr><th>When</th><th>Tag</th><th>What</th><th>Material</th><th>From</th><th>To</th></tr></thead><tbody>` +
+    shown.map(e => `<tr><td>${fmtTime(e.t)}</td><td><span class="tag">${esc(e.tag)}</span></td>
+      <td>${esc(label[e.kind] || e.action)}</td><td>${esc(e.material)}</td><td>${esc(e.from)}</td><td>${esc(e.to)}</td></tr>`).join('') +
+    '</tbody></table>' + (list.length > shown.length ? `<div class="note">Showing the newest ${shown.length} of ${list.length}.</div>` : '');
+}
+
+/* ===== Controls ===== */
+$('mat').onchange = () => { view.material = $('mat').value; store.set('dash.material', view.material); renderPeriod(); };
+document.querySelectorAll('#ranges button').forEach(b => b.onclick = () => setRange(Number(b.dataset.d)));
+$('from').onchange = () => { if (!$('from').value) return; view.from = fromInput($('from').value); if (view.from > view.to) view.to = view.from; customRange(); };
+$('to').onchange = () => { if (!$('to').value) return; view.to = fromInput($('to').value); if (view.to < view.from) view.from = view.to; customRange(); };
+function customRange() {
+  document.querySelectorAll('#ranges button').forEach(b => b.classList.remove('on'));
+  $('from').value = toInput(view.from); $('to').value = toInput(view.to);
+  renderPeriod();
+}
+$('refresh').onclick = load;
+$('signout').onclick = () => App.signOut();
+if (DEMO) $('signout').hidden = true;
+setInterval(load, REFRESH_MINUTES * 60000);
+
+/* ===== Sample data (used only in demo mode) ===== */
+function demoData() {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const mats = [
+    { name: '2x4 1650 10', qtyPerUnit: 294, usageDays: 45 }, { name: '2x4 1650 16', qtyPerUnit: 208, usageDays: 45 },
+    { name: '2x4 2400 14', qtyPerUnit: 208, usageDays: 60 }, { name: '2x6 2400 12', qtyPerUnit: 128, usageDays: 30 },
+    { name: '2x6 2400 16', qtyPerUnit: 128, usageDays: null }
+  ];
+  const locs = ['Reload', 'Plattsburg', 'Waddington'];
+  const now = Date.now(), log = [], live = {}, done = {};
+  let n = 0;
+  const add = (t, tag, action, m, from, to) => log.push({ ts: new Date(t).toISOString(), tag, action, material: m, from, to });
+  for (let t = now - 150 * DAY; t < now - DAY / 2; t += DAY * (0.4 + rnd() * 0.8)) {
+    if (rnd() < 0.6) {
+      n++; const tag = 'BRE1126-0' + n, m = pick(mats).name, loc = pick(locs);
+      add(t, tag, 'Assigned', m, '', loc); live[tag] = { m, loc, t };
+    }
+    const ids = Object.keys(live);
+    if (ids.length > 3 && rnd() < 0.2) {
+      const tag = pick(ids), to = pick(locs.filter(l => l !== live[tag].loc));
+      add(t + 3600e3, tag, 'Moved', live[tag].m, live[tag].loc, to); live[tag].loc = to;
+    }
+    if (ids.length > 8 && rnd() < 0.5) {
+      const m = live[pick(ids)].m;
+      const same = ids.filter(i => live[i].m === m).sort((a, b) => live[a].t - live[b].t);
+      const tag = rnd() < 0.7 ? same[0] : same[same.length - 1];
+      add(t + 7200e3, tag, 'Removed', m, live[tag].loc, 'Open'); done[tag] = live[tag]; delete live[tag];
+    }
+  }
+  const tags = [];
+  for (let i = 1; i <= n; i++) {
+    const id = 'BRE1126-0' + i;
+    if (live[id]) tags.push({ id, material: live[id].m, location: live[id].loc, status: 'In stock', state: 'active', updated: new Date(live[id].t).toISOString() });
+    else tags.push({ id, material: done[id] ? done[id].m : '', location: '', status: 'Open', state: 'removed', updated: '' });
+  }
+  // One unit typed straight into the sheet, so the Data check has something to show
+  n++; tags.push({ id: 'BRE1126-0' + n, material: '2x4 2400 14', location: 'Reload', status: 'In stock', state: 'active', updated: new Date(now - 20 * DAY).toISOString() });
+  // Sample loads: trucks about weekly, railcars about every 2.5 weeks
+  const shipments = [], iso = t => new Date(t).toISOString();
+  let k = 0;
+  for (let t = now - 150 * DAY; t < now; t += DAY * (5 + rnd() * 4)) {
+    const bf = Math.round((20 + rnd() * 6) * 1000), ship = t - DAY * (2 + Math.floor(rnd() * 3));
+    shipments.push({ received: iso(t), shipped: iso(ship), mode: 'Truck', deliveredTo: rnd() < 0.5 ? 'Plattsburg' : 'Waddington', load: 'BOL ' + (48100 + (++k)), origin: pick(['Mill A', 'Mill B']),
+      boardFeet: bf, lumber: Math.round(bf / 1000 * (520 + rnd() * 70)), lineHaul: Math.round(1550 + rnd() * 450), reload: null, delivery: null,
+      other: rnd() < 0.4 ? Math.round(60 + rnd() * 120) : null });
+  }
+  for (let t = now - 145 * DAY; t < now; t += DAY * (14 + rnd() * 8)) {
+    const bf = Math.round((72 + rnd() * 16) * 1000), ship = t - DAY * (6 + Math.floor(rnd() * 7));
+    shipments.push({ received: iso(t), shipped: iso(ship), mode: 'Rail', deliveredTo: 'Reload', load: 'CBX ' + (720000 + Math.floor(rnd() * 9999)), origin: 'Mill C',
+      boardFeet: bf, lumber: Math.round(bf / 1000 * (505 + rnd() * 60)), lineHaul: Math.round(3700 + rnd() * 1100),
+      reload: Math.round(bf / 1000 * 8), delivery: null, other: rnd() < 0.3 ? Math.round(200 + rnd() * 400) : null });
+  }
+  const places = { trucking: { costPerMile: 2.85, milesPerTrip: 2, mbfPerTrip: 22 }, places: [
+    { name: 'Plattsburg', active: true, address: 'sample', type: 'Yard', miles: 118 },
+    { name: 'Waddington', active: true, address: 'sample', type: 'Yard', miles: 21 },
+    { name: 'Reload', active: true, address: 'sample', type: 'Reload', miles: 0 } ] };
+  const trips = [];
+  for (let t = now - 140 * DAY; t < now; t += DAY * (3 + rnd() * 5)) {
+    const far = rnd() < 0.45, bf = Math.round((19 + rnd() * 4) * 1000);
+    trips.push({ date: iso(t), from: 'Reload', to: far ? 'Plattsburg' : 'Waddington', truck: pick(['Truck 1', 'Truck 2']), boardFeet: bf,
+      driver: far ? Math.round(270 + rnd() * 70) : Math.round(70 + rnd() * 30), fuel: far ? Math.round(240 + rnd() * 60) : Math.round(40 + rnd() * 20),
+      other: rnd() < 0.3 ? Math.round(20 + rnd() * 60) : null });
+  }
+  return { generated: new Date().toISOString(), company: 'Big Red Engineering', materials: mats, locations: locs, tags, log, shipments, places, trips };
+}
+
+/* ===== This company's look (admin.html → Look → Dashboard) ===== */
+let LOOK = Look.merged('dash', null);
+let lookDaysSet = false;
+function useLook(L) {
+  LOOK = L;
+  document.querySelectorAll('[data-sec]').forEach(el => el.classList.toggle('hidden', L.hide.includes(el.dataset.sec)));
+  document.querySelectorAll('.two').forEach(el => el.classList.toggle('hidden', [...el.children].every(c => c.classList.contains('hidden'))));
+  // Default period, applied once before the person picks one themselves
+  if (!lookDaysSet && view.from == null) view.days = Number(L.days);
+  if (M && DATA) { $('title').textContent = (DATA.company ? DATA.company + ' · ' : '') + LOOK.title; }
+}
+Look.start('dash', useLook);
+load().then(() => { lookDaysSet = true; if (!DEMO) Look.refresh('dash', useLook); });
+</script>
+</body>
+</html>

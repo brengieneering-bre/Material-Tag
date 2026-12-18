@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Material Tag · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script src="app.js"></script>
+<script src="look.js"></script>
+<style>
+  :root { --bg:#eceee9; --card:#fff; --ink:#17241e; --muted:#5d6b63; --line:#cfd5cd; --pine:#1c5a43; --pine-dark:#123f2f; --alert:#b3401a; --ok-bg:#dcefe4; --err-bg:#f8dfd5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--pine-dark); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  header .grow { flex:1; }
+  h1, h2, h3 { font-family:"Barlow Condensed", "Arial Narrow", sans-serif; margin:0; }
+  h1 { font-size:26px; } h2 { font-size:22px; margin-bottom:10px; } h3 { font-size:18px; margin:14px 0 6px; }
+  main { max-width:1180px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:16px; }
+  button { font:inherit; font-weight:600; cursor:pointer; border-radius:6px; border:2px solid var(--pine); background:var(--pine); color:#fff; padding:8px 14px; min-height:40px; }
+  button.secondary { background:#fff; color:var(--pine); }
+  button.danger { background:#fff; color:var(--alert); border-color:var(--alert); }
+  button.link { background:none; border:0; color:var(--pine); text-decoration:underline; padding:2px 4px; min-height:0; }
+  button:disabled { opacity:.55; cursor:default; }
+  header button { background:transparent; border-color:#ffffff80; }
+  input, textarea, select { font:inherit; width:100%; padding:8px 10px; border:2px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+  textarea { min-height:120px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:14px; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline:3px solid #e0a800; outline-offset:2px; }
+  label { font-weight:600; display:block; margin:10px 0 4px; }
+  .hint { color:var(--muted); font-size:14px; margin:2px 0 0; }
+  .grid { display:grid; gap:0 16px; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); }
+  .tablewrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { padding:8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; font-size:15px; }
+  th { color:var(--muted); font-weight:600; }
+  .mono { font-family:ui-monospace, Menlo, Consolas, monospace; }
+  .badge { display:inline-block; padding:1px 9px; border-radius:20px; font-size:13px; font-weight:600; background:var(--ok-bg); color:var(--pine-dark); }
+  .badge.off { background:var(--err-bg); color:var(--alert); }
+  .badge.new { background:#e6e8e4; color:var(--muted); }
+  .actions { display:flex; flex-wrap:wrap; gap:6px; }
+  .actions button { padding:4px 10px; min-height:32px; font-size:14px; }
+  .result { background:var(--ok-bg); border:1px solid #a9d3bc; border-radius:6px; padding:14px; }
+  .result pre { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px; margin:10px 0; font-size:14px; }
+  .err { background:var(--err-bg); border:1px solid #e3b5a2; border-radius:6px; padding:10px 12px; color:#8a2c0e; font-weight:600; }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .tabs button[aria-pressed=false] { background:#fff; color:var(--pine); }
+  #toast { position:fixed; left:12px; right:12px; bottom:12px; max-width:600px; margin:0 auto; padding:12px 16px; border-radius:6px; font-weight:600; display:none; z-index:20; border:1px solid var(--line); }
+  #toast.ok { background:var(--ok-bg); display:block; } #toast.err { background:var(--err-bg); display:block; }
+  dialog { border:0; border-radius:8px; padding:0; max-width:760px; width:calc(100% - 24px); box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(15,25,20,.5); }
+  dialog .in { padding:18px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .idlist { max-height:340px; overflow:auto; border:1px solid var(--line); border-radius:6px; }
+  [hidden] { display:none !important; }
+  #lookDlg { max-width:860px; }
+  #lookDlg .in { display:grid; gap:12px; }
+  #lookDlg h2 { margin:0; }
+  .lk-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .lk-color { display:flex; gap:8px; align-items:center; }
+  .lk-color input[type=color] { width:52px; height:40px; padding:2px; flex:none; }
+  .lk-checks { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:4px 14px; margin-top:6px; }
+  .lk-checks label, label.lk-inline { font-weight:500; display:flex; gap:8px; align-items:center; margin:4px 0; }
+  .lk-checks input, label.lk-inline input { width:auto; }
+  #lookDlg textarea { min-height:80px; }
+  .lk-req { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:start; padding:10px 0; border-bottom:1px solid var(--line); }
+  .lk-req.done .lk-text { color:var(--muted); text-decoration:line-through; }
+  .lk-foot { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:12px; }
+  .lk-foot .grow { flex:1; }
+  .lk-dirty { color:var(--alert); font-weight:600; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Material Tag · Admin</h1>
+  <div class="grow"></div>
+  <button id="reloadBtn" type="button">Refresh list</button>
+  <button id="lockBtn" type="button">Lock</button>
+</header>
+
+<main>
+  <section class="card" id="keyCard">
+    <h2>Admin sign-in</h2>
+    <p class="hint">Use the admin key shown in the Apps Script log when you ran <b>setup()</b>. It is kept only for this browser tab.</p>
+    <form id="keyForm" style="display:flex;gap:10px;max-width:520px;margin-top:10px">
+      <input id="keyInput" type="password" autocomplete="current-password" aria-label="Admin key">
+      <button type="submit">Open</button>
+    </form>
+    <div id="keyErr" class="err" hidden style="margin-top:10px"></div>
+  </section>
+
+  <div id="adminArea" hidden style="display:grid;gap:16px">
+    <section class="card">
+      <h2>Customers</h2>
+      <div class="tablewrap" id="custTable"><p class="hint">Loading…</p></div>
+    </section>
+
+    <section class="card">
+      <div class="tabs" id="formTabs">
+        <button type="button" data-f="newForm" aria-pressed="true">New customer</button>
+        <button type="button" data-f="regForm" aria-pressed="false">Add an existing sheet</button>
+      </div>
+
+      <form id="newForm" autocomplete="off">
+        <p class="hint">Builds the company's own spreadsheet (Tags, Locations, Materials, Shipments, In-House Trips, Log, Inventory), a photo folder, tag IDs and PINs.</p>
+        <div class="grid">
+          <div><label for="nCompany">Company name</label><input id="nCompany" required></div>
+          <div><label for="nStart">Start month + year (MMYY)</label><input id="nStart" inputmode="numeric" maxlength="4"></div>
+          <div><label for="nCode">Company code (tag prefix)</label><input id="nCode" class="mono" autocapitalize="characters"><p class="hint">Filled in from the initials + start. Must be unique.</p></div>
+          <div><label for="nTags">Number of tags</label><input id="nTags" type="number" min="1" max="5000" value="50"></div>
+          <div><label for="nEmail">Customer email (gets edit access to their sheet)</label><input id="nEmail" type="email"></div>
+          <div><label for="nTz">Time zone</label><input id="nTz"></div>
+          <div><label for="nCrew">Crew PIN (blank = random)</label><input id="nCrew" inputmode="numeric" class="mono"></div>
+          <div><label for="nLeader">Leader PIN (blank = random)</label><input id="nLeader" inputmode="numeric" class="mono"></div>
+        </div>
+        <label for="nLocs">Locations, one per line: Name | Type | Address</label>
+        <textarea id="nLocs" placeholder="Reload | Reload | 100 Main St, Town, NY 13600&#10;North Yard | Yard | 25 Mill Rd, Town, NY 13601"></textarea>
+        <p class="hint">Type is Yard, Reload, Shop or Other. Mark the rail reload as Reload so the dashboard can compare rail with direct truck.</p>
+        <label for="nMats">Materials, one per line: Name | Quantity per unit | Usage window (days)</label>
+        <textarea id="nMats" placeholder="2x4 1650 16 | 208 | 45&#10;2x6 2400 12 | 128 | 30"></textarea>
+        <p class="hint">Quantity and window can be left blank and filled in on the sheet later.</p>
+        <label for="nNotes">Notes (only you see these)</label><input id="nNotes">
+        <div style="margin-top:14px"><button type="submit" id="nBtn">Create customer</button></div>
+      </form>
+
+      <form id="regForm" autocomplete="off" hidden>
+        <p class="hint">Adds a sheet you already run (like Big Red) without changing its data. The sheet needs Tags, Locations, Materials and Log tabs.</p>
+        <div class="grid">
+          <div style="grid-column:1/-1"><label for="rSheet">Spreadsheet link</label><input id="rSheet" required></div>
+          <div><label for="rCode">Company code (blank = read from Company Info)</label><input id="rCode" class="mono" autocapitalize="characters"></div>
+          <div><label for="rCompany">Company name (blank = read from Company Info)</label><input id="rCompany"></div>
+          <div><label for="rCrew">Crew PIN (blank = random)</label><input id="rCrew" inputmode="numeric" class="mono"></div>
+          <div><label for="rLeader">Leader PIN (blank = random)</label><input id="rLeader" inputmode="numeric" class="mono"></div>
+          <div><label for="rEmail">Customer email</label><input id="rEmail" type="email"></div>
+        </div>
+        <div style="margin-top:14px"><button type="submit" id="rBtn">Add sheet</button></div>
+      </form>
+
+      <div id="formErr" class="err" hidden style="margin-top:12px"></div>
+      <div id="result" class="result" hidden style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="tagDlg"><div class="in" id="tagDlgBody"></div></dialog>
+
+<dialog id="lookDlg"><form class="in" id="lookForm" method="dialog" autocomplete="off">
+  <div class="lk-head"><h2 id="lkTitle">Look</h2><span class="hint" id="lkSub"></span></div>
+  <div class="tabs" id="lkTabs">
+    <button type="button" data-t="crew" aria-pressed="true">Crew page</button>
+    <button type="button" data-t="dash" aria-pressed="false">Dashboard</button>
+    <button type="button" data-t="req" aria-pressed="false">Requests <span id="lkReqCount"></span></button>
+  </div>
+
+  <div id="lkCrew">
+    <div class="grid">
+      <div><label for="cTitle">Page title</label><input id="cTitle"></div>
+      <div><label for="cLogo">Logo image link (optional)</label><input id="cLogo" type="url" placeholder="https://…/logo.png"></div>
+      <div><label for="cHeaderT">Header colour</label><div class="lk-color"><input type="color" id="cHeader" aria-label="Header colour"><input id="cHeaderT" class="mono" maxlength="7"></div></div>
+      <div><label for="cAccentT">Button colour</label><div class="lk-color"><input type="color" id="cAccent" aria-label="Button colour"><input id="cAccentT" class="mono" maxlength="7"></div></div>
+      <div><label for="cPicker">Material picker</label><select id="cPicker">
+        <option value="list">List with search</option>
+        <option value="cascade">Grade → Size → Length buttons</option></select>
+        <p class="hint">Buttons use the Grade, Size and Length on their Materials tab. Materials without them show under Other.</p></div>
+      <div><label for="cText">Text size</label><select id="cText"><option value="normal">Normal</option><option value="large">Large (gloves, older phones)</option></select></div>
+    </div>
+    <label class="lk-inline"><input type="checkbox" id="cInv"> Show the inventory table on the scanner</label>
+    <label for="cNotice">Notice at the top of the page (optional)</label><textarea id="cNotice" placeholder="e.g. Photo every sawmill tag. Questions: call Mike, ext 214"></textarea>
+    <label for="cCss">Custom CSS (for one-off requests)</label><textarea id="cCss" placeholder=".tagid { color: #c8102e; }"></textarea>
+  </div>
+
+  <div id="lkDash" hidden>
+    <div class="grid">
+      <div><label for="dTitle">Page title</label><input id="dTitle"><p class="hint">Shown after the company name.</p></div>
+      <div><label for="dLogo">Logo image link (optional)</label><input id="dLogo" type="url" placeholder="https://…/logo.png"></div>
+      <div><label for="dHeaderT">Main colour</label><div class="lk-color"><input type="color" id="dHeader" aria-label="Main colour"><input id="dHeaderT" class="mono" maxlength="7"></div></div>
+      <div><label for="dDays">Period it opens on</label><select id="dDays"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">All</option></select></div>
+    </div>
+    <label>Sections to show</label>
+    <div class="lk-checks" id="dSecs"></div>
+    <p class="hint">Material over time holds the material and period controls. With it hidden, the other sections use all materials and the period above.</p>
+    <label for="dNotice">Notice at the top of the page (optional)</label><textarea id="dNotice"></textarea>
+    <label for="dCss">Custom CSS (for one-off requests)</label><textarea id="dCss"></textarea>
+  </div>
+
+  <div id="lkReq" hidden>
+    <p class="hint">What this customer asked for. Only you see this list.</p>
+    <div id="reqList"></div>
+    <div class="grid" style="margin-top:8px">
+      <div><label for="rqPage">Page</label><select id="rqPage"><option>Crew page</option><option>Dashboard</option><option>Both</option></select></div>
+      <div style="grid-column:span 2"><label for="rqText">Request</label><input id="rqText" placeholder="e.g. Grade, size and length as buttons instead of a list"></div>
+    </div>
+    <div style="margin-top:8px"><button type="button" class="secondary" id="rqAdd">Add request</button></div>
+  </div>
+
+  <div class="lk-foot">
+    <label class="lk-inline" style="margin:0">Copy from <select id="lkCopy" style="width:auto"></select></label>
+    <button type="button" class="secondary" id="lkReset">Reset this page to default</button>
+    <div class="grow"></div>
+    <button type="button" class="secondary" id="lkPrev">Preview</button>
+    <span class="lk-dirty" id="lkDirty" hidden>Not saved</span>
+    <button type="button" id="lkSave">Save</button>
+    <button type="button" class="secondary" id="lkClose">Close</button>
+  </div>
+  <div id="lkErr" class="err" hidden></div>
+</form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BASE = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+// Your tag generator. On GitHub Pages it sits next to this site: <your-github-name>.github.io/tag-production/
+const TAG_GENERATOR_URL = new URL('../tag-production/', BASE).href;
+let labelsKey = '';
+let adminKey = sessionStorage.getItem('mt.admin') || '';
+let customers = [];
+let toastTimer;
+
+function toast(msg, kind = 'ok') {
+  const t = $('toast'); t.textContent = msg; t.className = kind;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', kind === 'ok' ? 3500 : 7000);
+}
+
+async function api(body, method = 'POST') {
+  const payload = Object.assign({ admin: adminKey }, body);
+  const r = method === 'GET'
+    ? await fetch(API_URL + '?' + new URLSearchParams(payload))
+    : await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  const d = await r.json();
+  if (d.auth) { lock(); throw new Error(d.error); }
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(what + ' copied'); }
+  catch (e) { prompt('Copy this:', text); }
+}
+
+/* ---------- sign-in ---------- */
+function lock() {
+  adminKey = ''; sessionStorage.removeItem('mt.admin');
+  $('adminArea').hidden = true; $('keyCard').hidden = false; $('keyInput').value = '';
+}
+$('keyForm').onsubmit = async e => {
+  e.preventDefault();
+  adminKey = $('keyInput').value.trim();
+  $('keyErr').hidden = true;
+  try { await loadList(); sessionStorage.setItem('mt.admin', adminKey); }
+  catch (err) { $('keyErr').textContent = err.message; $('keyErr').hidden = false; adminKey = ''; }
+};
+$('lockBtn').onclick = lock;
+$('reloadBtn').onclick = () => loadList().catch(e => toast(e.message, 'err'));
+
+/* ---------- customer list ---------- */
+const crewLink = c => BASE + '?c=' + encodeURIComponent(c.code);
+const dashLink = c => BASE + 'dashboard.html?c=' + encodeURIComponent(c.code);
+
+async function loadList() {
+  const d = await api({ action: 'adminList' }, 'GET');
+  customers = d.customers;
+  $('keyCard').hidden = true; $('adminArea').hidden = false;
+  renderList();
+  loadLooks().then(renderList, () => {});
+}
+
+function renderList() {
+  if (!customers.length) { $('custTable').innerHTML = '<p class="hint">No customers yet. Create one below, or add your existing sheet.</p>'; return; }
+  $('custTable').innerHTML = '<table><thead><tr><th>Code</th><th>Company</th><th>Status</th><th>Crew PIN</th><th>Leader PIN</th><th>Links</th><th>Manage</th></tr></thead><tbody>' +
+    customers.map((c, i) => `<tr>
+      <td class="mono"><b>${esc(c.code)}</b></td>
+      <td>${esc(c.company)}${c.email ? '<div class="hint">' + esc(c.email) + '</div>' : ''}${c.notes ? '<div class="hint">' + esc(c.notes) + '</div>' : ''}</td>
+      <td><span class="badge ${c.status === 'Active' ? '' : 'off'}">${esc(c.status)}</span></td>
+      <td class="mono">${esc(c.crewPin)}</td>
+      <td class="mono">${esc(c.leaderPin)}</td>
+      <td><div class="actions">
+        ${c.sheetUrl ? `<a href="${esc(c.sheetUrl)}" target="_blank" rel="noopener">Sheet</a>` : ''}
+        ${c.photosUrl ? `<a href="${esc(c.photosUrl)}" target="_blank" rel="noopener">Photos</a>` : ''}
+        <button type="button" class="link" data-act="copyCrew" data-i="${i}">Crew link</button>
+        <button type="button" class="link" data-act="copyWelcome" data-i="${i}">Welcome text</button>
+      </div></td>
+      <td><div class="actions">
+        <button type="button" data-act="makeTags" data-i="${i}">Make tags</button>
+        <button type="button" class="secondary" data-act="look" data-i="${i}">Look${lookBadge(c)}</button>
+        <button type="button" class="secondary" data-act="tags" data-i="${i}">Tags</button>
+        <button type="button" class="secondary" data-act="addTags" data-i="${i}">Add tags</button>
+        <button type="button" class="secondary" data-act="pins" data-i="${i}">Change PINs</button>
+        <button type="button" class="${c.status === 'Active' ? 'danger' : ''}" data-act="status" data-i="${i}">${c.status === 'Active' ? 'Pause' : 'Activate'}</button>
+      </div></td></tr>`).join('') + '</tbody></table>';
+}
+
+function welcomeText(c) {
+  return `Material Tag is set up for ${c.company}.
+
+Company code: ${c.code}
+
+CREW (scan tags, assign, move, mark Open)
+Open on your phone: ${crewLink(c)}
+Crew PIN: ${c.crewPin}
+Tip: use "Add to Home Screen" so it opens like an app.
+
+LEADERS (dashboard)
+Open: ${dashLink(c)}
+Leader PIN: ${c.leaderPin}
+The leader PIN also works in the scanner.
+
+Your spreadsheet (materials, locations, shipments, trips): ${c.sheetUrl || ''}
+Add or change materials and locations on the Materials and Locations tabs. Need more tags? Contact us.`;
+}
+
+$('custTable').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const c = customers[Number(b.dataset.i)];
+  const act = b.dataset.act;
+  if (act === 'copyCrew') return copy(crewLink(c), 'Crew link');
+  if (act === 'copyWelcome') return copy(welcomeText(c), 'Welcome text');
+  if (act === 'tags') return showTags(c);
+  if (act === 'makeTags') return openGenerator(c);
+  if (act === 'look') return openLook(c);
+  try {
+    if (act === 'status') {
+      const to = c.status === 'Active' ? 'Paused' : 'Active';
+      if (to === 'Paused' && !confirm('Pause ' + c.company + '? Their crew and leaders will not be able to sign in until you activate it again. Their data is kept.')) return;
+      b.disabled = true;
+      await api({ action: 'adminUpdate', code: c.code, status: to });
+      toast(c.company + ' is now ' + to);
+    } else if (act === 'pins') {
+      const crew = prompt('New crew PIN for ' + c.company + ' (4-10 digits):', c.crewPin); if (crew == null) return;
+      const leader = prompt('New leader PIN for ' + c.company + ' (4-10 digits):', c.leaderPin); if (leader == null) return;
+      b.disabled = true;
+      await api({ action: 'adminUpdate', code: c.code, crewPin: crew.trim(), leaderPin: leader.trim() });
+      toast('PINs updated. Signed-in phones will be asked for the new PIN.');
+    } else if (act === 'addTags') {
+      const n = prompt('How many new tag IDs to add for ' + c.company + '?', '25'); if (n == null) return;
+      b.disabled = true;
+      const d = await api({ action: 'adminAddTags', code: c.code, count: Number(n) });
+      toast('Added ' + d.added.length + ' tags: ' + d.added[0] + ' to ' + d.added[d.added.length - 1]);
+    }
+    await loadList();
+  } catch (err) { toast(err.message, 'err'); b.disabled = false; }
+});
+
+/* ---------- page looks: custom requests per customer (backend: Customize.gs) ---------- */
+let looks = null, lookReqs = {};
+const SECTIONS = [['kpis', 'Headline numbers'], ['fifo', 'Use next (FIFO)'], ['trend', 'Material over time'], ['freight', 'Truck vs rail freight'],
+  ['ooo', 'Used out of order'], ['check', 'Data check'], ['aging', 'Every unit, oldest first'], ['activity', 'Activity']];
+let lk = null;   // { c, look, reqs, tab, dirty }
+
+async function loadLooks() {
+  const d = await api({ action: 'adminLookGet' }, 'GET');
+  looks = d.looks || {}; lookReqs = d.requests || {};
+}
+function lookBadge(c) {
+  if (!looks) return '';
+  const open = (lookReqs[c.code] || []).filter(r => !r.done).length;
+  const custom = looks[c.code] && Object.keys(looks[c.code]).length;
+  return (custom ? ' ●' : '') + (open ? ' (' + open + ' open)' : '');
+}
+
+async function openLook(c) {
+  $('lkErr').hidden = true;
+  if (!looks) {
+    try { await loadLooks(); }
+    catch (err) {
+      toast(/unknown|not supported|invalid action|action/i.test(err.message)
+        ? 'The backend does not have Customize.gs yet. Add it and deploy a new version first. (' + err.message + ')'
+        : err.message, 'err');
+      return;
+    }
+  }
+  lk = { c, look: JSON.parse(JSON.stringify(looks[c.code] || {})), reqs: JSON.parse(JSON.stringify(lookReqs[c.code] || [])), tab: lk && lk.c === c ? lk.tab : 'crew', dirty: false };
+  $('lkTitle').textContent = 'Look · ' + c.company;
+  $('lkSub').textContent = 'Code ' + c.code + '. Blank or default settings use the standard look.';
+  $('lkCopy').innerHTML = '<option value="">another customer…</option>' + customers.filter(x => x.code !== c.code)
+    .map(x => `<option value="${esc(x.code)}">${esc(x.company)} (${esc(x.code)})${looks[x.code] && Object.keys(looks[x.code]).length ? '' : ', standard'}</option>`).join('');
+  fillLook(); showLkTab(lk.tab); setDirty(false);
+  $('lookDlg').showModal();
+}
+
+function colorPair(id, val) { $(id).value = val; $(id + 'T').value = val; }
+function fillLook() {
+  const C = Look.merged('crew', lk.look), D = Look.merged('dash', lk.look);
+  $('cTitle').value = C.title; $('cLogo').value = C.logo; colorPair('cHeader', C.header); colorPair('cAccent', C.accent);
+  $('cPicker').value = C.picker; $('cText').value = C.textSize; $('cInv').checked = C.inventory !== false;
+  $('cNotice').value = C.notice; $('cCss').value = C.css;
+  $('dTitle').value = D.title; $('dLogo').value = D.logo; colorPair('dHeader', D.header); $('dDays').value = String(D.days);
+  $('dSecs').innerHTML = SECTIONS.map(([k, n]) => `<label><input type="checkbox" data-sec="${k}" ${D.hide.includes(k) ? '' : 'checked'}> ${esc(n)}</label>`).join('');
+  $('dNotice').value = D.notice; $('dCss').value = D.css;
+  drawReqs();
+}
+
+// Read the form, keeping only what differs from the standard look, so the default can change later for everyone.
+function readLook() {
+  const hex = id => /^#[0-9a-f]{6}$/i.test($(id + 'T').value.trim()) ? $(id + 'T').value.trim().toLowerCase() : $(id).value.toLowerCase();
+  const crew = { title: $('cTitle').value.trim(), logo: $('cLogo').value.trim(), header: hex('cHeader'), accent: hex('cAccent'),
+    picker: $('cPicker').value, textSize: $('cText').value, inventory: $('cInv').checked, notice: $('cNotice').value.trim(), css: $('cCss').value.trim() };
+  const dash = { title: $('dTitle').value.trim(), logo: $('dLogo').value.trim(), header: hex('dHeader'), days: Number($('dDays').value),
+    hide: [...$('dSecs').querySelectorAll('input:not(:checked)')].map(x => x.dataset.sec), notice: $('dNotice').value.trim(), css: $('dCss').value.trim() };
+  const strip = (o, def) => { Object.keys(o).forEach(k => {
+    const same = Array.isArray(o[k]) ? !o[k].length : String(o[k]).toLowerCase() === String(def[k]).toLowerCase();
+    if (same || o[k] === '') delete o[k]; }); return o; };
+  const out = {};
+  if (Object.keys(strip(crew, Look.DEFAULTS.crew)).length) out.crew = crew;
+  if (Object.keys(strip(dash, Look.DEFAULTS.dash)).length) out.dash = dash;
+  return out;
+}
+
+function setDirty(v) { lk.dirty = v; $('lkDirty').hidden = !v; }
+function showLkTab(t) {
+  lk.tab = t;
+  $('lkCrew').hidden = t !== 'crew'; $('lkDash').hidden = t !== 'dash'; $('lkReq').hidden = t !== 'req';
+  $('lkTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+  $('lkPrev').hidden = t === 'req'; $('lkReset').hidden = t === 'req';
+  $('lkPrev').textContent = t === 'dash' ? 'Preview dashboard' : 'Preview crew page';
+}
+$('lkTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) showLkTab(b.dataset.t); });
+$('lookForm').addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'color') $(t.id + 'T').value = t.value;
+  else if (/T$/.test(t.id) && $(t.id.slice(0, -1)) && $(t.id.slice(0, -1)).type === 'color' && /^#[0-9a-f]{6}$/i.test(t.value.trim())) $(t.id.slice(0, -1)).value = t.value.trim();
+  if (t.id !== 'rqText' && t.id !== 'rqPage') setDirty(true);
+});
+$('lookForm').addEventListener('change', e => { if (e.target.id !== 'rqPage' && e.target.id !== 'lkCopy') setDirty(true); });
+
+function drawReqs() {
+  const open = lk.reqs.filter(r => !r.done).length;
+  $('lkReqCount').textContent = lk.reqs.length ? '(' + open + ' open)' : '';
+  $('reqList').innerHTML = lk.reqs.length ? lk.reqs.map((r, i) => `<div class="lk-req ${r.done ? 'done' : ''}">
+      <span class="badge ${r.done ? '' : 'new'}">${r.done ? 'Done' : 'Open'}</span>
+      <div><div class="lk-text">${esc(r.text)}</div><div class="hint">${esc(r.page)} · asked ${esc(r.date)}${r.doneDate ? ' · done ' + esc(r.doneDate) : ''}</div></div>
+      <div class="actions"><button type="button" class="secondary" data-rq="toggle" data-i="${i}">${r.done ? 'Reopen' : 'Mark done'}</button>
+      <button type="button" class="danger" data-rq="del" data-i="${i}">Delete</button></div></div>`).join('')
+    : '<p class="hint">No requests logged yet.</p>';
+}
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+$('rqAdd').onclick = () => {
+  const text = $('rqText').value.trim(); if (!text) return $('rqText').focus();
+  lk.reqs.push({ date: today(), page: $('rqPage').value, text, done: false });
+  $('rqText').value = ''; drawReqs(); setDirty(true);
+};
+$('rqText').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('rqAdd').click(); } });
+$('reqList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-rq]'); if (!b) return;
+  const i = Number(b.dataset.i);
+  if (b.dataset.rq === 'del') { if (!confirm('Delete this request?')) return; lk.reqs.splice(i, 1); }
+  else { const r = lk.reqs[i]; r.done = !r.done; r.doneDate = r.done ? today() : ''; }
+  drawReqs(); setDirty(true);
+});
+
+$('lkCopy').onchange = () => {
+  const from = $('lkCopy').value; if (!from) return;
+  const src = customers.find(x => x.code === from);
+  if (confirm('Copy the crew page and dashboard look from ' + (src ? src.company : from) + '? This replaces what is in the form now (requests are kept). Nothing is saved until you click Save.')) {
+    lk.look = JSON.parse(JSON.stringify(looks[from] || {})); fillLook(); setDirty(true);
+  }
+  $('lkCopy').value = '';
+};
+$('lkReset').onclick = () => {
+  const page = lk.tab === 'dash' ? 'dash' : 'crew';
+  lk.look = readLook(); delete lk.look[page]; fillLook(); setDirty(true);
+};
+$('lkPrev').onclick = () => {
+  // Same site, so the page reads the unsaved draft from this browser. The customer never sees it.
+  try { localStorage.setItem('mt.lookPreview.' + lk.c.code, JSON.stringify(readLook())); } catch (e) {}
+  const url = lk.tab === 'dash'
+    ? BASE + 'dashboard.html?demo=1&preview=' + encodeURIComponent(lk.c.code)
+    : BASE + '?c=' + encodeURIComponent(lk.c.code) + '&preview=' + encodeURIComponent(lk.c.code);
+  window.open(url, '_blank');
+};
+$('lkSave').onclick = async () => {
+  const b = $('lkSave'); b.disabled = true; b.textContent = 'Saving…'; $('lkErr').hidden = true;
+  try {
+    const look = readLook();
+    await api({ action: 'adminLookSet', code: lk.c.code, look, requests: lk.reqs });
+    looks[lk.c.code] = look; lookReqs[lk.c.code] = lk.reqs; lk.look = look;
+    setDirty(false); renderList();
+    toast('Look saved for ' + lk.c.company + '. Their phones pick it up the next time the page opens.');
+  } catch (err) { $('lkErr').textContent = err.message; $('lkErr').hidden = false; }
+  finally { b.disabled = false; b.textContent = 'Save'; }
+};
+$('lkClose').onclick = () => { if (lk.dirty && !confirm('Close without saving?')) return; $('lookDlg').close(); };
+$('lookDlg').addEventListener('cancel', e => { if (lk && lk.dirty && !confirm('Close without saving?')) e.preventDefault(); });
+
+/* ---------- open the tag generator already connected to this customer ---------- */
+async function openGenerator(c) {
+  // Open the tab right away (browsers block pop-ups opened after a wait), then point it at the generator.
+  const w = window.open('about:blank', '_blank');
+  try {
+    if (!labelsKey) labelsKey = (await api({ action: 'adminLabelsKey' }, 'GET')).key;
+    // The generator lives on the same site, so it reads this connection from browser storage.
+    // It gets the read-only labels key, never your admin key.
+    let src = {};
+    try { src = JSON.parse(localStorage.getItem('tagGen.src') || '{}') || {}; } catch (e) {}
+    Object.assign(src, { scriptUrl: API_URL, key: labelsKey, co: c.code });
+    localStorage.setItem('tagGen.src', JSON.stringify(src));
+    const url = TAG_GENERATOR_URL + '?co=' + encodeURIComponent(c.code);
+    if (w) w.location.href = url; else location.href = url;
+  } catch (err) {
+    if (w) w.close();
+    toast(err.message, 'err');
+  }
+}
+
+/* ---------- tag list (for printing / tag production) ---------- */
+async function showTags(c) {
+  $('tagDlgBody').innerHTML = '<p>Loading tags for ' + esc(c.company) + '…</p>';
+  $('tagDlg').showModal();
+  try {
+    const d = await api({ action: 'adminTags', code: c.code }, 'GET');
+    let filter = 'all';
+    const counts = { all: d.tags.length, active: 0, removed: 0, new: 0 };
+    d.tags.forEach(t => counts[t.state]++);
+    const label = { all: 'All', active: 'In stock', removed: 'Open (used)', new: 'Never assigned' };
+    const list = () => d.tags.filter(t => filter === 'all' || t.state === filter);
+    const draw = () => {
+      const L = list();
+      $('tagDlgBody').innerHTML = `<h2>${esc(d.company)} · tags</h2>
+        <p class="hint">${d.size.width && d.size.height ? 'Tag size on Company Info: ' + d.size.width + '" × ' + d.size.height + '". ' : ''}Use these IDs in your tag generator.</p>
+        <div class="chips">${Object.keys(label).map(k => `<button type="button" data-f="${k}" class="${filter === k ? '' : 'secondary'}">${label[k]} (${counts[k]})</button>`).join('')}</div>
+        <div class="idlist"><table><thead><tr><th>Tag ID</th><th>State</th><th>Material</th><th>Location</th></tr></thead><tbody>
+        ${L.map(t => `<tr><td class="mono">${esc(t.id)}</td><td><span class="badge ${t.state === 'active' ? '' : t.state === 'removed' ? 'off' : 'new'}">${esc(label[t.state])}</span></td><td>${esc(t.material)}</td><td>${esc(t.location)}</td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="actions" style="margin-top:12px">
+          <button type="button" id="tCopy">Copy ${L.length} IDs</button>
+          <button type="button" class="secondary" id="tCsv">Download CSV</button>
+          <button type="button" class="secondary" id="tClose">Close</button>
+        </div>`;
+      $('tagDlgBody').querySelectorAll('[data-f]').forEach(x => x.onclick = () => { filter = x.dataset.f; draw(); });
+      $('tCopy').onclick = () => copy(L.map(t => t.id).join('\n'), L.length + ' tag IDs');
+      $('tCsv').onclick = () => {
+        const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+        const csv = 'Tag ID,State,Material,Location,Updated\n' + L.map(t => [t.id, label[t.state], t.material, t.location, t.updated].map(q).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = d.code + ' tags.csv'; a.click();
+      };
+      $('tClose').onclick = () => $('tagDlg').close();
+    };
+    draw();
+  } catch (err) {
+    $('tagDlgBody').innerHTML = '<div class="err">' + esc(err.message) + '</div><p><button type="button" onclick="document.getElementById(\'tagDlg\').close()">Close</button></p>';
+  }
+}
+
+/* ---------- new customer ---------- */
+const mmyy = () => { const d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + String(d.getFullYear()).slice(2); };
+$('nStart').value = mmyy();
+$('nTz').value = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+let codeTouched = false;
+const suggestCode = () => {
+  if (codeTouched) return;
+  const ini = $('nCompany').value.trim().split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  $('nCode').value = ini ? ini + $('nStart').value.replace(/\D/g, '') : '';
+};
+$('nCompany').oninput = suggestCode; $('nStart').oninput = suggestCode;
+$('nCode').oninput = () => { codeTouched = !!$('nCode').value; };
+
+const lines = id => $(id).value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0]);
+
+document.querySelectorAll('#formTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#formTabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('newForm').hidden = b.dataset.f !== 'newForm'; $('regForm').hidden = b.dataset.f !== 'regForm';
+  $('formErr').hidden = true; $('result').hidden = true;
+});
+
+function showResult(d) {
+  const c = Object.assign({}, d, { sheetUrl: d.sheetUrl });
+  $('result').innerHTML = `<h3>${esc(d.company)} is ready (code ${esc(d.code)})</h3>
+    ${d.note ? '<p class="err">' + esc(d.note) + '</p>' : ''}
+    <p>Send this to the customer:</p><pre id="welcome">${esc(welcomeText(c))}</pre>
+    <div class="actions"><button type="button" id="copyWelcome">Copy welcome text</button>
+    <a href="${esc(d.sheetUrl)}" target="_blank" rel="noopener">Open their sheet</a></div>`;
+  $('result').hidden = false;
+  $('copyWelcome').onclick = () => copy(welcomeText(c), 'Welcome text');
+  $('result').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function submitForm(btn, label, body) {
+  $('formErr').hidden = true; $('result').hidden = true;
+  btn.disabled = true; btn.textContent = 'Working… (up to a minute)';
+  try {
+    const d = await api(body);
+    showResult(d);
+    await loadList();
+    return true;
+  } catch (err) {
+    $('formErr').textContent = err.message; $('formErr').hidden = false;
+    return false;
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+$('newForm').onsubmit = async e => {
+  e.preventDefault();
+  const locations = lines('nLocs').map(p => ({ name: p[0], type: p[1] || 'Yard', address: p[2] || '' }));
+  if (!locations.length) { $('formErr').textContent = 'Add at least one location.'; $('formErr').hidden = false; return; }
+  const materials = lines('nMats').map(p => ({ name: p[0], qty: p[1] || '', win: p[2] || '' }));
+  const ok = await submitForm($('nBtn'), 'Create customer', {
+    action: 'adminCreate', company: $('nCompany').value, start: $('nStart').value, code: $('nCode').value,
+    tagCount: Number($('nTags').value), email: $('nEmail').value, timeZone: $('nTz').value,
+    crewPin: $('nCrew').value, leaderPin: $('nLeader').value, notes: $('nNotes').value, locations, materials
+  });
+  if (ok) { $('newForm').reset(); codeTouched = false; $('nStart').value = mmyy(); $('nTags').value = 50; $('nTz').value = Intl.DateTimeFormat().resolvedOptions().timeZone; }
+};
+
+$('regForm').onsubmit = async e => {
+  e.preventDefault();
+  const ok = await submitForm($('rBtn'), 'Add sheet', {
+    action: 'adminRegister', sheet: $('rSheet').value, code: $('rCode').value, company: $('rCompany').value,
+    crewPin: $('rCrew').value, leaderPin: $('rLeader').value, email: $('rEmail').value
+  });
+  if (ok) $('regForm').reset();
+};
+
+/* ---------- start ---------- */
+if (!App.configured()) {
+  $('keyErr').textContent = 'Set API_URL at the top of app.js to your Apps Script web app link first.'; $('keyErr').hidden = false;
+} else if (adminKey) {
+  loadList().catch(() => lock());
+}
+</script>
+</body>
+</html>
