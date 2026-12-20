@@ -86,6 +86,33 @@
   .assume ul{margin:0;padding-left:20px} .assume li{margin:3px 0}
   .assume .flag{margin:8px 0 0;color:#8a5a00}
   @media (max-width:820px){.charts,.two{grid-template-columns:1fr}}
+  .view-tabs{margin:0 0 16px;background:#fff}
+  .view-tabs button{padding:8px 14px;font-weight:600}
+  .mg-status{position:fixed;left:16px;right:16px;bottom:16px;max-width:760px;margin:0 auto;z-index:50;padding:12px 16px;border-radius:10px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .mg-status.ok{background:var(--ok-soft);color:var(--ok);border:1px solid #b9dfc3}
+  .mg-status.err{background:var(--over-soft);color:var(--over);border:1px solid #f0c1bc}
+  .mg-table td{vertical-align:middle}
+  .mg-table tr.mg-off td{color:var(--muted)}
+  .mg-table tr.mg-add td{background:#fafafa}
+  .mg-in{width:100%;min-width:90px;font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .mg-num{max-width:120px;text-align:right;margin-left:auto;display:block}
+  .mg-act{white-space:nowrap;text-align:right}
+  .mg-act button{margin-left:6px}
+  .mg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
+  .mg-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
+  .mg-mode{font-size:12px;color:var(--ok);font-weight:600;min-height:16px}
+  .mg-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .mg-cols h3{margin:0 0 8px;font-size:14px}
+  .mg-ch{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+  .mg-ch .hint{margin:0}
+  .mg-sw{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .mg-sw input{width:18px;height:18px}
+  .mg-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .mg-inline .mg-in{width:auto;min-width:0}
+  .mg-levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px;margin-top:4px}
+  .mg-levels label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+  .mg-levels .mg-num{width:80px}
+  @media (max-width:820px){.mg-cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -104,6 +131,12 @@
   <div id="demo" class="banner hidden">Showing sample data (demo mode). Remove <b>?demo=1</b> from the address to see your company's real data.</div>
   <div id="err" class="banner err hidden"></div>
 
+  <nav class="seg view-tabs" id="viewTabs" aria-label="Pages">
+    <button type="button" data-v="dash" class="on">Dashboard</button>
+    <button type="button" data-v="manage">Manage materials, locations &amp; messages</button>
+  </nav>
+
+  <div id="viewDash">
   <section class="kpis" id="kpis" data-sec="kpis"></section>
 
   <section class="card" data-sec="fifo">
@@ -172,6 +205,41 @@
     <p class="hint">Log entries for the selected material and period, newest first.</p>
     <div class="scroll" id="activity"></div>
   </section>
+  </div>
+
+  <div id="viewManage" hidden>
+    <div id="mgStatus" class="mg-status" role="status" hidden></div>
+    <p id="mgLoading" class="hint">Loading…</p>
+    <div id="mgBody" hidden>
+      <section class="card">
+        <h2>Materials</h2>
+        <p class="hint">What the crew can pick when they assign a tag. Change a box and click Save on that row. A material can't be removed while units of it are in stock.</p>
+        <div class="scroll" id="mgMats"></div>
+      </section>
+      <section class="card">
+        <h2>Locations</h2>
+        <p class="hint">Where material is kept. Addresses are used to work out driving miles from the reload.</p>
+        <div class="scroll" id="mgLocs"></div>
+      </section>
+      <section class="card">
+        <h2>Shipments and freight cost</h2>
+        <p class="hint">Log each load that arrives, with what the freight cost. This is what the truck vs rail comparison is built from: a load delivered to a Reload location counts as rail, a load delivered straight to a yard counts as third-party truck.</p>
+        <div id="mgShipForm"></div>
+        <h3 style="margin:18px 0 6px;font-size:14px">Recent shipments</h3>
+        <div id="mgShips"></div>
+      </section>
+      <section class="card">
+        <h2>Trucking estimate</h2>
+        <p class="hint">Used for your own trucks hauling from the reload until real trips are logged on the In-House Trips tab.</p>
+        <div id="mgTruck"></div>
+      </section>
+      <section class="card">
+        <h2>Inventory messages</h2>
+        <p class="hint">Send stock updates by email or to a Teams / Slack channel. Turn on what you want and fill in its boxes; anything turned on must be filled in before it saves.</p>
+        <div id="mgMsg"></div>
+      </section>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -1106,5 +1174,6 @@ function useLook(L) {
 Look.start('dash', useLook);
 load().then(() => { lookDaysSet = true; if (!DEMO) Look.refresh('dash', useLook); });
 </script>
+<script src="manage.js"></script>
 </body>
 </html>

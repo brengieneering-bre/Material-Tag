@@ -165,6 +165,11 @@
       <div id="formErr" class="err" hidden style="margin-top:12px"></div>
       <div id="result" class="result" hidden style="margin-top:12px"></div>
     </section>
+    <section class="card" id="msgCard">
+      <h2>Inventory messages</h2>
+      <p class="hint">Each company's supervisor turns messages on and fills them in on their dashboard's <b>Manage</b> tab: email and / or a Teams or Slack channel. You can pause a company from its row above.</p>
+      <div id="msgStatus" class="hint">Loading…</div>
+    </section>
   </div>
 </main>
 
@@ -303,7 +308,19 @@ async function loadList() {
   $('keyCard').hidden = true; $('adminArea').hidden = false;
   renderList();
   loadLooks().then(renderList, () => {});
+  loadMessaging().catch(() => { $('msgStatus').textContent = 'The backend doesn\'t have Supervisor.gs yet. Add it and deploy a new version to use messages.'; });
 }
+
+/* ---------- inventory messages: texting service + status ---------- */
+function showMessaging(d) {
+  const on = customers.filter(c => c.messages && c.messages.channels && c.messages.channels.length && c.messages.contents.length);
+  $('msgStatus').innerHTML =
+    (d.timer ? '✓ Message timer is running (checks every hour).' : '<b style="color:var(--alert)">The message timer isn\'t set up yet.</b> In Apps Script, run <code>setupMessages</code> once.') +
+    (d.emailQuota != null ? '<br>Emails left today: ' + d.emailQuota + ' (Google limit, resets daily)' : '') +
+    '<br>Companies sending messages: ' + (on.length ? on.map(c => esc(c.company) + (c.messages.paused ? ' (paused)' : '')).join(', ') : 'none yet');
+}
+async function loadMessaging() { showMessaging(await api({ action: 'adminMessaging' })); }
+
 
 function renderList() {
   if (!customers.length) { $('custTable').innerHTML = '<p class="hint">No customers yet. Create one below, or add your existing sheet.</p>'; return; }
@@ -322,6 +339,7 @@ function renderList() {
       </div></td>
       <td><div class="actions">
         <button type="button" data-act="makeTags" data-i="${i}">Make tags</button>
+        ${c.messages && c.messages.channels && c.messages.channels.length ? `<button type="button" class="secondary" data-act="msgPause" data-i="${i}">${c.messages.paused ? 'Resume messages' : 'Pause messages'}</button>` : ''}
         <button type="button" class="secondary" data-act="look" data-i="${i}">Custom setup${lookBadge(c)}</button>
         <button type="button" class="secondary" data-act="tags" data-i="${i}">Tags</button>
         <button type="button" class="secondary" data-act="addTags" data-i="${i}">Add tags</button>
@@ -357,6 +375,13 @@ $('custTable').addEventListener('click', async e => {
   if (act === 'copyWelcome') return copy(welcomeText(c), 'Welcome text');
   if (act === 'tags') return showTags(c);
   if (act === 'makeTags') return openGenerator(c);
+  if (act === 'msgPause') {
+    const pause = !c.messages.paused;
+    if (pause && !confirm('Pause all inventory messages for ' + c.company + '? Their settings are kept, and you can resume any time.')) return;
+    try { await api({ action: 'adminMessaging', code: c.code, pause }); toast(pause ? 'Messages paused for ' + c.company + '.' : 'Messages resumed for ' + c.company + '.'); await loadList(); }
+    catch (err) { toast(err.message, 'err'); }
+    return;
+  }
   if (act === 'look') return openLook(c);
   try {
     if (act === 'status') {
@@ -393,7 +418,7 @@ async function loadLooks() {
 }
 // One line under the company name saying what is custom for them, so nothing is a surprise.
 function lookSummary(c) {
-  if (!looks) return '';
+  if (!looks) return (c.messages && c.messages.channels && c.messages.channels.length ? '<div class="hint" style="margin-top:2px"><b>Messages:</b> ' + esc(c.messages.contents.join(', ')) + ' by ' + esc(c.messages.channels.join(', ')) + (c.messages.paused ? ' · <b style="color:var(--alert)">paused by you</b>' : '') + '</div>' : '');
   const L = looks[c.code] || {}, cr = L.crew || {}, d = L.dash || {}, bits = [];
   if (cr.layout === 'yard') bits.push('Big-button crew page');
   if (cr.picker === 'cascade') bits.push('Grade → Size → Length picker');
@@ -406,7 +431,10 @@ function lookSummary(c) {
   if (d.header || d.title || d.logo || d.notice || (d.days != null && d.days !== 30)) bits.push('dashboard changes');
   if (d.kind === 'general') bits.push('dashboard in ' + (d.units || d.unit || 'units')); if (d.kind === 'lumber') bits.push('lumber wording (set)');
   const open = (lookReqs[c.code] || []).filter(r => !r.done).length;
-  return '<div class="hint" style="margin-top:4px">' + (bits.length ? '<b>Custom:</b> ' + esc(bits.join(' · ')) : 'Standard pages') +
+  const m = c.messages;
+  const msgLine = m && m.channels && m.channels.length && m.contents.length
+    ? '<div class="hint" style="margin-top:2px"><b>Messages:</b> ' + esc(m.contents.join(', ')) + ' by ' + esc(m.channels.join(', ')) + (m.paused ? ' · <b style="color:var(--alert)">paused by you</b>' : '') + '</div>' : '';
+  return msgLine + '<div class="hint" style="margin-top:4px">' + (bits.length ? '<b>Custom:</b> ' + esc(bits.join(' · ')) : 'Standard pages') +
     (open ? ' · <b style="color:var(--alert)">' + open + ' open request' + (open > 1 ? 's' : '') + '</b>' : '') + '</div>';
 }
 function lookBadge(c) {
