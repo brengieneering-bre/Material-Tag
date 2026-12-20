@@ -57,6 +57,7 @@
   [hidden] { display:none !important; }
   .csv-bar { display:grid; gap:10px; background:#f3f6f2; border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0 14px; }
   .csv-bar .actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .btn-link { display:inline-flex; align-items:center; font-weight:700; text-decoration:none; padding:8px 14px; border-radius:6px; border:2px solid var(--pine,#1c5a43); color:var(--pine,#1c5a43); background:#fff; }
   .rows-box { border:1px solid var(--line); border-radius:8px; padding:12px 14px 14px; margin:16px 0 0; }
   .rows-box legend { font-weight:700; padding:0 6px; }
   .rows-box .hint { margin:8px 0 0; }
@@ -124,11 +125,11 @@
       <form id="newForm" autocomplete="off">
         <p class="hint">Builds the company's own spreadsheet (Tags, Locations, Materials, Shipments, In-House Trips, Log, Inventory), a photo folder, tag IDs and PINs.</p>
         <div class="csv-bar">
-          <div><b>Having the customer fill it in?</b> Send them the blank form, then load the one they send back. Everything lands in the boxes below for you to check before you create them.</div>
+          <div><b>Having the customer fill it in?</b> Send them the blank Excel form, then load the one they send back. Everything lands in the boxes below for you to check before you create them.</div>
           <div class="actions">
-            <button type="button" class="secondary" id="csvBlank">Download blank form (CSV)</button>
-            <button type="button" id="csvLoad">Load customer's CSV</button>
-            <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+            <a class="btn-link secondary" id="csvBlank" href="New-Customer-Form.xlsx" download="Material Tag - New Customer Form.xlsx">Download blank form (Excel)</a>
+            <button type="button" id="csvLoad">Load customer's form</button>
+            <input type="file" id="csvFile" accept=".xlsx,.xls,.csv" hidden>
           </div>
           <div id="csvMsg" class="hint" hidden></div>
         </div>
@@ -723,14 +724,6 @@ function blankCsvRows() {
   return rows;
 }
 const csvCell = v => /[",\n\r]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-$('csvBlank').onclick = () => {
-  const text = '\ufeff' + blankCsvRows().map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'Material Tag - New Customer Form.csv';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-};
 
 function parseCsv(text) {
   text = text.replace(/^\ufeff/, '');
@@ -751,37 +744,77 @@ function parseCsv(text) {
   return rows.map(r => r.map(c => c.trim()));
 }
 
-function loadCustomerCsv(text, fileName) {
-  const rows = parseCsv(text);
-  const hi = rows.findIndex(r => /what this row is|^section$|^type of row$/i.test(r[0] || ''));
-  if (hi < 0) throw new Error('This doesn\'t look like the Material Tag form: the first column should be "What this row is". Send the customer the blank form from this page.');
-  const head = rows[hi].map(h => h.toLowerCase());
+// The Excel form (New-Customer-Form.xlsx): found by its labels, so it still works if the customer adds rows.
+function readFormRows(rows) {
+  const low = v => String(v ?? '').trim().toLowerCase();
+  const info = {}, locs = [], mats = [];
+  const labels = { 'company name': 'company', 'contact name': 'contact', 'contact email': 'email', 'contact phone': 'phone', 'number of tags needed': 'tags' };
+  let mode = '', cols = null;
+  rows.forEach(r => {
+    const cells = r.map(c => String(c ?? '').trim());
+    const i0 = cells.findIndex(c => c !== '');
+    if (i0 < 0) return;
+    const first = low(cells[i0]);
+    if (labels[first]) { info[labels[first]] = cells.slice(i0 + 1).find(c => c !== '') || ''; mode = ''; return; }
+    if (first === 'location name') { mode = 'loc'; cols = cells.map(low); return; }
+    if (first === 'material name') { mode = 'mat'; cols = cells.map(low); return; }
+    if (/^\d+\s+(locations|materials|company)/.test(first) || /^(example|how to|need more rows|every place|each lumber)/.test(first)) return;
+    if (!mode) return;
+    const at = re => { const k = cols.findIndex(h => re.test(h)); return k >= 0 ? cells[k] || '' : ''; };
+    if (mode === 'loc') locs.push({ name: cells[cols.indexOf('location name')] || '', type: at(/^type/), address: at(/address/) });
+    else mats.push({ name: cells[cols.indexOf('material name')] || '', qty: at(/pieces|quantity/), win: at(/window|days/) });
+  });
+  return { info, locs, mats };
+}
+// The older one-row-per-item CSV ("What this row is" in column A).
+function readListRows(rows, hi) {
+  const head = rows[hi].map(h => String(h).toLowerCase());
   const col = (re, fallback) => { const i = head.findIndex(h => re.test(h)); return i >= 0 ? i : fallback; };
-  const C = { name: col(/name|answer/, 1), type: col(/type/, 2), addr: col(/address/, 3), qty: col(/quantity|qty/, 4), win: col(/window|days/, 5) };
-  const get = (r, k) => (r[C[k]] || '').trim();
-  const num = v => (String(v).match(/\d+(\.\d+)?/) || [''])[0];
-  const typeOf = v => { const t = v.toLowerCase(); return !t ? 'Yard' : /reload|rail/.test(t) ? 'Reload' : /shop/.test(t) ? 'Shop' : /yard/.test(t) ? 'Yard' : 'Other'; };
-  const info = {}, locs = [], mats = [], warn = [];
-  rows.slice(hi + 1).forEach((r, n) => {
-    const what = (r[0] || '').toLowerCase();
+  const C = { name: col(/name|answer/, 1), type: col(/type/, 2), addr: col(/address/, 3), qty: col(/quantity|qty|pieces/, 4), win: col(/window|days/, 5) };
+  const get = (r, k) => String(r[C[k]] ?? '').trim();
+  const info = {}, locs = [], mats = [];
+  rows.slice(hi + 1).forEach(r => {
+    const what = String(r[0] ?? '').toLowerCase().trim();
     if (!what || /^(example|how|#)/.test(what)) return;
     const name = get(r, 'name');
-    if (/^location/.test(what)) {
-      const addr = get(r, 'addr'), t = get(r, 'type');
-      if (!name && !addr) return;
-      if (!name) { warn.push('a location with no name (row ' + (hi + n + 2) + ') was skipped'); return; }
-      if (t && !/^(yard|reload|shop|other|rail.*)$/i.test(t)) warn.push(`location "${name}" had type "${t}", set to ${typeOf(t)}`);
-      locs.push({ name, type: typeOf(t), address: addr });
-    } else if (/^material/.test(what)) {
-      const qty = num(get(r, 'qty')), win = num(get(r, 'win'));
-      if (!name && !qty && !win) return;
-      if (!name) { warn.push('a material with no name (row ' + (hi + n + 2) + ') was skipped'); return; }
-      mats.push({ name, qty, win });
-    } else if (/^company/.test(what)) info.company = name;
+    if (/^location/.test(what)) locs.push({ name, type: get(r, 'type'), address: get(r, 'addr') });
+    else if (/^material/.test(what)) mats.push({ name, qty: get(r, 'qty'), win: get(r, 'win') });
+    else if (/^company/.test(what)) info.company = name;
     else if (/email/.test(what)) info.email = name;
     else if (/contact name|^contact$/.test(what)) info.contact = name;
     else if (/phone/.test(what)) info.phone = name;
-    else if (/tag/.test(what)) info.tags = num(name);
+    else if (/tag/.test(what)) info.tags = name;
+  });
+  return { info, locs, mats };
+}
+
+function loadCustomerRows(rows, fileName) {
+  const isForm = rows.some(r => r.some(c => /^location name$/i.test(String(c ?? '').trim()))) || rows.some(r => r.some(c => /^company name$/i.test(String(c ?? '').trim())));
+  const hi = rows.findIndex(r => /what this row is|^section$/i.test(String(r[0] ?? '')));
+  if (!isForm && hi < 0) throw new Error('This doesn\'t look like the Material Tag customer form. Send the customer the blank form from this page.');
+  const got = isForm ? readFormRows(rows) : readListRows(rows, hi);
+  applyCustomer(got, fileName);
+}
+
+function loadCustomerCsv(text, fileName) { loadCustomerRows(parseCsv(text), fileName); }
+
+function applyCustomer(got, fileName) {
+  const num = v => (String(v).match(/\d+(\.\d+)?/) || [''])[0];
+  const typeOf = v => { const t = v.toLowerCase(); return !t ? 'Yard' : /reload|rail/.test(t) ? 'Reload' : /shop/.test(t) ? 'Shop' : /yard/.test(t) ? 'Yard' : 'Other'; };
+  const info = Object.assign({}, got.info), locs = [], mats = [], warn = [];
+  info.tags = num(info.tags || '');
+  got.locs.forEach(l => {
+    const name = (l.name || '').trim(), addr = (l.address || '').trim(), t = (l.type || '').trim();
+    if (!name && !addr) return;
+    if (!name) { warn.push('a location with an address but no name was skipped'); return; }
+    if (t && !/^(yard|reload|shop|other|rail.*)$/i.test(t)) warn.push(`location "${name}" had type "${t}", set to ${typeOf(t)}`);
+    locs.push({ name, type: typeOf(t), address: addr });
+  });
+  got.mats.forEach(m => {
+    const name = (m.name || '').trim(), qty = num(m.qty || ''), win = num(m.win || '');
+    if (!name && !qty && !win) return;
+    if (!name) { warn.push('a material with numbers but no name was skipped'); return; }
+    mats.push({ name, qty, win });
   });
   // duplicates
   const dedupe = (list, what) => { const seen = new Set(); return list.filter(x => { const k = x.name.toLowerCase(); if (seen.has(k)) { warn.push(`${what} "${x.name}" was listed twice, kept once`); return false; } seen.add(k); return true; }); };
@@ -803,14 +836,29 @@ function loadCustomerCsv(text, fileName) {
     (warn.length ? '<br><span style="color:var(--alert)">Heads up: ' + warn.map(esc).join('; ') + '.</span>' : '');
   msg.hidden = false;
 }
+// Excel reader, loaded only when an Excel file is picked
+let xlsxLib = null;
+function loadXlsxLib() {
+  if (window.XLSX) return Promise.resolve();
+  return xlsxLib || (xlsxLib = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = res; sc.onerror = () => { xlsxLib = null; rej(new Error('Could not load the Excel reader. Check the internet connection and try again.')); };
+    document.head.appendChild(sc);
+  }));
+}
 $('csvLoad').onclick = () => $('csvFile').click();
 $('csvFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   $('formErr').hidden = true;
   try {
-    if (/\.xlsx?$/i.test(f.name)) throw new Error('That is an Excel file. Ask the customer to use File → Save As → CSV, or open it and save it as CSV yourself.');
-    loadCustomerCsv(await f.text(), f.name);
+    if (/\.xlsx?$/i.test(f.name)) {
+      await loadXlsxLib();
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames.find(n => /customer form/i.test(n)) || wb.SheetNames[0]];
+      loadCustomerRows(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }), f.name);
+    } else loadCustomerCsv(await f.text(), f.name);
   } catch (err) { $('formErr').textContent = err.message; $('formErr').hidden = false; }
 };
 
