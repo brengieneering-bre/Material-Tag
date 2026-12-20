@@ -9,7 +9,7 @@
 const Look = (() => {
   const DEFAULTS = {
     crew: { layout: 'classic', title: 'Material Tag', header: '#123f2f', accent: '#1c5a43', logo: '', picker: 'list', inventory: true, textSize: 'normal', notice: '', css: '' },
-    dash: { title: 'Material Dashboard', header: '#991a1a', logo: '', hide: [], days: 30, notice: '', css: '' }
+    dash: { title: 'Material Dashboard', header: '#991a1a', logo: '', hide: [], days: 30, kind: 'auto', unit: '', units: '', notice: '', css: '' }
   };
   const qs = new URLSearchParams(location.search);
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };

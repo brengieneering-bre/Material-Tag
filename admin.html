@@ -206,6 +206,16 @@
       <div><label for="dHeaderT">Main colour</label><div class="lk-color"><input type="color" id="dHeader" aria-label="Main colour"><input id="dHeaderT" class="mono" maxlength="7"></div></div>
       <div><label for="dDays">Period it opens on</label><select id="dDays"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">All</option></select></div>
     </div>
+    <div class="grid" style="margin-top:4px">
+      <div><label for="dKind">Material wording</label><select id="dKind">
+        <option value="auto">Automatic, from their material names</option>
+        <option value="lumber">Lumber (board feet, $ per MBF)</option>
+        <option value="general">Other material (their own unit)</option></select>
+        <p class="hint">Automatic uses lumber wording when most of their materials look like lumber (2x4, SPF, LVL…). The rail reload is always called by its name on their Locations tab.</p></div>
+      <div id="dUnitBox"><label for="dUnit">Their unit (one / many)</label>
+        <div style="display:flex;gap:8px"><input id="dUnit" placeholder="e.g. ton"><input id="dUnits" placeholder="e.g. tons"></div>
+        <p class="hint">Used when the wording isn't lumber. Blank = unit / units.</p></div>
+    </div>
     <label>Sections to show</label>
     <div class="lk-checks" id="dSecs"></div>
     <p class="hint">Material over time holds the material and period controls. With it hidden, the other sections use all materials and the period above.</p>
@@ -394,6 +404,7 @@ function lookSummary(c) {
   if (cr.css || d.css) bits.push('custom CSS');
   if (d.hide && d.hide.length) bits.push(d.hide.length + ' dashboard section' + (d.hide.length > 1 ? 's' : '') + ' hidden');
   if (d.header || d.title || d.logo || d.notice || (d.days != null && d.days !== 30)) bits.push('dashboard changes');
+  if (d.kind === 'general') bits.push('dashboard in ' + (d.units || d.unit || 'units')); if (d.kind === 'lumber') bits.push('lumber wording (set)');
   const open = (lookReqs[c.code] || []).filter(r => !r.done).length;
   return '<div class="hint" style="margin-top:4px">' + (bits.length ? '<b>Custom:</b> ' + esc(bits.join(' · ')) : 'Standard pages') +
     (open ? ' · <b style="color:var(--alert)">' + open + ' open request' + (open > 1 ? 's' : '') + '</b>' : '') + '</div>';
@@ -431,6 +442,7 @@ function fillLook() {
   $('cLayout').value = C.layout || 'classic'; $('cTitle').value = C.title; $('cLogo').value = C.logo; colorPair('cHeader', C.header); colorPair('cAccent', C.accent);
   $('cPicker').value = C.picker; $('cText').value = C.textSize; $('cInv').checked = C.inventory !== false;
   $('cNotice').value = C.notice; $('cCss').value = C.css;
+  $('dKind').value = D.kind || 'auto'; $('dUnit').value = D.unit || ''; $('dUnits').value = D.units || ''; $('dUnitBox').hidden = $('dKind').value === 'lumber';
   $('dTitle').value = D.title; $('dLogo').value = D.logo; colorPair('dHeader', D.header); $('dDays').value = String(D.days);
   $('dSecs').innerHTML = SECTIONS.map(([k, n]) => `<label><input type="checkbox" data-sec="${k}" ${D.hide.includes(k) ? '' : 'checked'}> ${esc(n)}</label>`).join('');
   $('dNotice').value = D.notice; $('dCss').value = D.css;
@@ -442,7 +454,7 @@ function readLook() {
   const hex = id => /^#[0-9a-f]{6}$/i.test($(id + 'T').value.trim()) ? $(id + 'T').value.trim().toLowerCase() : $(id).value.toLowerCase();
   const crew = { layout: $('cLayout').value, title: $('cTitle').value.trim(), logo: $('cLogo').value.trim(), header: hex('cHeader'), accent: hex('cAccent'),
     picker: $('cPicker').value, textSize: $('cText').value, inventory: $('cInv').checked, notice: $('cNotice').value.trim(), css: $('cCss').value.trim() };
-  const dash = { title: $('dTitle').value.trim(), logo: $('dLogo').value.trim(), header: hex('dHeader'), days: Number($('dDays').value),
+  const dash = { kind: $('dKind').value, unit: $('dUnit').value.trim(), units: $('dUnits').value.trim(), title: $('dTitle').value.trim(), logo: $('dLogo').value.trim(), header: hex('dHeader'), days: Number($('dDays').value),
     hide: [...$('dSecs').querySelectorAll('input:not(:checked)')].map(x => x.dataset.sec), notice: $('dNotice').value.trim(), css: $('dCss').value.trim() };
   const strip = (o, def) => { Object.keys(o).forEach(k => {
     const same = Array.isArray(o[k]) ? !o[k].length : String(o[k]).toLowerCase() === String(def[k]).toLowerCase();
@@ -461,6 +473,7 @@ function showLkTab(t) {
   $('lkPrev').hidden = t === 'req'; $('lkReset').hidden = t === 'req';
   $('lkPrev').textContent = t === 'dash' ? 'Preview dashboard' : 'Preview crew page';
 }
+$('dKind').addEventListener('change', () => { $('dUnitBox').hidden = $('dKind').value === 'lumber'; });
 $('lkTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) showLkTab(b.dataset.t); });
 $('lookForm').addEventListener('input', e => {
   const t = e.target;

@@ -132,7 +132,7 @@
 
   <section class="card" data-sec="freight">
     <h2 data-i="s_freight">Truck vs rail freight</h2>
-    <p class="hint">Measured in dollars per MBF (thousand board feet), the unit lumber is bought and sold in, so a 24 MBF truckload and an 80 MBF railcar compare fairly. Covers every load on the Shipments tab received in the period selected above (all materials).</p>
+    <p class="hint" id="fHint">Measured in dollars per MBF (thousand board feet), the unit lumber is bought and sold in, so a 24 MBF truckload and an 80 MBF railcar compare fairly. Covers every load on the Shipments tab received in the period selected above (all materials).</p>
     <div class="assume" id="fAssume"></div>
     <div class="story" id="fStory"></div>
     <div class="scroll" id="fModes"></div>
@@ -331,6 +331,7 @@ async function loadInner() {
     }
   }
   M = build(DATA);
+  makeTerms();
   renderAll();
 }
 
@@ -594,7 +595,7 @@ function renderYards(list, from, toEnd) {
   // Rail cost delivered to the Reload: everything billed on the Shipments tab for loads that arrived at the Reload.
   // Getting it on to the yard is your own trucks, costed from the In-House Trips tab below.
   const rail = list.filter(s => s.mode === 'Rail' && s.bf);
-  const railMbf = rail.reduce((a, s) => a + s.bf, 0) / 1000;
+  const railMbf = rail.reduce((a, s) => a + s.bf, 0) / QDIV();
   const railAtReload = railMbf ? rail.reduce((a, s) => a + s.freight, 0) / railMbf : null;
 
   const needs = [];
@@ -607,7 +608,7 @@ function renderYards(list, from, toEnd) {
 
   const rows = yards.map(y => {
     const direct = list.filter(s => s.mode === 'Truck' && s.bf && same(s.deliveredTo, y.name));
-    const dMbf = direct.reduce((a, s) => a + s.bf, 0) / 1000;
+    const dMbf = direct.reduce((a, s) => a + s.bf, 0) / QDIV();
     const directPer = dMbf ? direct.reduce((a, s) => a + s.freight, 0) / dMbf : null;
     const miles = typeof y.miles === 'number' ? y.miles : null;
     const toYard = trips.filter(t => same(t.to, y.name));
@@ -673,7 +674,7 @@ function reloadTrips() {
   }).filter(t => !isNaN(t.t) && t.bf && t.cost > 0 && (!t.from || !reloads.length || reloads.some(r => same(r, t.from))));
 }
 function avgTrips(ts) {
-  const mbf = ts.reduce((a, t) => a + t.bf, 0) / 1000;
+  const mbf = ts.reduce((a, t) => a + t.bf, 0) / QDIV();
   return { n: ts.length, per: ts.reduce((a, t) => a + t.cost, 0) / mbf, trip: ts.reduce((a, t) => a + t.cost, 0) / ts.length };
 }
 // In-house $/MBF added to every rail MBF: trips in the period, else every trip ever logged.
@@ -688,7 +689,7 @@ function inhouseRate(from, toEnd) {
 /* ===== Truck vs rail ===== */
 const MODE_COLOR = { Truck: '#2563a8', Rail: '#991a1a' };
 const money = (n, dp = 2) => n == null || isNaN(n) ? '—' : '$' + n.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
-const mbfText = bf => (bf / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
+const mbfText = bf => (bf / QDIV()).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const modeOf = m => /^rail/i.test(m) ? 'Rail' : /^truck/i.test(m) ? 'Truck' : '';
 
 // How a load got here, from where it was delivered:
@@ -710,8 +711,8 @@ function shipmentsIn(from, toEnd) {
     const t = Date.parse(s.received), ts = Date.parse(s.shipped);
     const route = routeOf(s);
     return Object.assign({}, s, parts, { t, mode: route.mode, route, freight, bf,
-      perMBF: bf ? freight / (bf / 1000) : null,
-      landed: bf && s.lumber > 0 ? (s.lumber + freight) / (bf / 1000) : null,
+      perMBF: bf ? freight / (bf / QDIV()) : null,
+      landed: bf && s.lumber > 0 ? (s.lumber + freight) / (bf / QDIV()) : null,
       transit: isNaN(ts) ? null : Math.round((t - ts) / DAY) });
   }).filter(s => s.mode && !isNaN(s.t) && s.t >= from && s.t < toEnd).sort((a, b) => a.t - b.t);
 }
@@ -719,10 +720,10 @@ function shipmentsIn(from, toEnd) {
 // Weighted: total dollars divided by total MBF, the way freight is compared across loads of different sizes.
 function modeTotals(list) {
   const priced = list.filter(s => s.bf);
-  const mbf = priced.reduce((a, s) => a + s.bf, 0) / 1000;
+  const mbf = priced.reduce((a, s) => a + s.bf, 0) / QDIV();
   const sum = k => priced.reduce((a, s) => a + s[k], 0);
   const withLumber = priced.filter(s => s.lumber > 0);
-  const lMbf = withLumber.reduce((a, s) => a + s.bf, 0) / 1000;
+  const lMbf = withLumber.reduce((a, s) => a + s.bf, 0) / QDIV();
   const transit = list.filter(s => s.transit != null);
   return {
     loads: list.length, priced: priced.length, missingBf: list.length - priced.length, mbf,
@@ -781,8 +782,8 @@ function renderFreight(from, toEnd) {
     const diff = T.all - R.all;
     const railTxt = ih != null ? `rail ${money(R.all)}, which is ${money(R.perMBF)} rail freight + ${money(ih)} our trucking` : `rail ${money(R.all)}`;
     if (Math.abs(diff) < 0.005) lines.push(`Third-party truck and rail cost the same: ${money(R.all)} per MBF.`);
-    else if (diff > 0) lines.push(`<b>Rail was cheaper by ${money(diff)} per MBF</b> (${railTxt}; third-party truck ${money(T.all)}). On the ${mbfText(R.mbf * 1000)} MBF that came by rail, that is about <b>${money(diff * R.mbf, 0)} saved</b> compared with having it trucked in.`);
-    else lines.push(`<b>Third-party truck was cheaper by ${money(-diff)} per MBF</b> (truck ${money(T.all)}; ${railTxt}). The ${mbfText(R.mbf * 1000)} MBF that came by rail cost about <b>${money(-diff * R.mbf, 0)} more</b> than having it trucked in would have.`);
+    else if (diff > 0) lines.push(`<b>Rail was cheaper by ${money(diff)} per MBF</b> (${railTxt}; third-party truck ${money(T.all)}). On the ${mbfText(R.mbf * QDIV())} MBF that came by rail, that is about <b>${money(diff * R.mbf, 0)} saved</b> compared with having it trucked in.`);
+    else lines.push(`<b>Third-party truck was cheaper by ${money(-diff)} per MBF</b> (truck ${money(T.all)}; ${railTxt}). The ${mbfText(R.mbf * QDIV())} MBF that came by rail cost about <b>${money(-diff * R.mbf, 0)} more</b> than having it trucked in would have.`);
     if (ih != null && Math.sign(T.perMBF - R.perMBF) !== Math.sign(diff) && Math.abs(T.perMBF - R.perMBF) >= 0.005) {
       lines.push(`On rail freight alone, rail looks ${R.perMBF < T.perMBF ? 'cheaper' : 'dearer'} (${money(R.perMBF)} vs ${money(T.perMBF)}). Adding your own trucking from the Reload is what flips it.`);
     }
@@ -829,7 +830,7 @@ function renderFreight(from, toEnd) {
   // Charts
   if (typeof Chart === 'undefined') return;
   if (charts.loads) charts.loads.destroy();
-  charts.loads = new Chart($('cLoads'), {
+  charts.loads = new SayChart($('cLoads'), {
     type: 'scatter',
     data: { datasets: ['Truck', 'Rail'].map(m => ({ label: m, backgroundColor: MODE_COLOR[m], borderColor: MODE_COLOR[m], pointRadius: 5,
       data: list.filter(s => s.mode === m && s.allPer != null).map(s => ({ x: s.t, y: +s.allPer.toFixed(2), load: s.load })) })) },
@@ -841,7 +842,7 @@ function renderFreight(from, toEnd) {
   });
   if (charts.parts) charts.parts.destroy();
   const P = [['lineHaul', 'Line-haul', '#5c5c66'], ['reload', 'Reload / handling', '#c27a00'], ['delivery', 'Final delivery (billed)', '#2f8a4c'], ['other', 'Other charges', '#7a3fa0']];
-  charts.parts = new Chart($('cParts'), {
+  charts.parts = new SayChart($('cParts'), {
     type: 'bar',
     data: { labels: ['Truck (third party)', 'Rail + our trucks'], datasets: P.map(([k, label, c]) => ({ label, backgroundColor: c,
       data: [T.parts ? +T.parts[k].toFixed(2) : 0, R.parts ? +R.parts[k].toFixed(2) : 0] }))
@@ -870,7 +871,7 @@ function drawCharts(from, to) {
     borderColor: PALETTE[i % PALETTE.length], fill: true, stepped: true, pointRadius: 0, borderWidth: 1.5
   }));
   if (charts.stock) charts.stock.destroy();
-  charts.stock = new Chart($('cStock'), {
+  charts.stock = new SayChart($('cStock'), {
     type: 'line', data: { labels, datasets: ds },
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       scales: { y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { maxTicksLimit: 10 } } },
@@ -886,7 +887,7 @@ function drawCharts(from, to) {
   M.ev.forEach(e => { if (e.kind === 'in' && matches(e.material)) put(e.t, 'inn'); });
   M.removals.forEach(r => { if (matches(r.material)) put(r.t, 'out'); });
   if (charts.flow) charts.flow.destroy();
-  charts.flow = new Chart($('cFlow'), {
+  charts.flow = new SayChart($('cFlow'), {
     type: 'bar',
     data: { labels: buckets.map(b => (step === 7 ? 'Wk of ' : '') + fmtShort(b.d)),
       datasets: [{ label: 'Received', data: buckets.map(b => b.inn), backgroundColor: '#2563a8' },
@@ -1024,6 +1025,73 @@ function demoData() {
   return { generated: new Date().toISOString(), company: 'Big Red Engineering', materials: mats, locations: locs, tags, log, shipments, places, trips };
 }
 
+/* ===== Wording from this company's own materials and locations ===== */
+// Lumber customers see MBF / board feet / lumber. Anyone else sees their own unit and "material".
+// The reload is called by its real name from the Locations tab. Set in admin.html → Custom setup → Dashboard.
+let TERMS = { lumber: true, one: 'MBF', many: 'MBF', reload: '' };
+const QDIV = () => TERMS.lumber ? 1000 : 1;
+const LUMBER_WORDS = /\b(lumber|spf|syp|msr|lvl|osb|plywood|ply|doug(las)? fir|hem[- ]?fir|stud|timber|board|joist|rafter)\b/i;
+function makeTerms() {
+  const kind = (LOOK && LOOK.kind) || 'auto';
+  const names = ((DATA && DATA.materials) || []).map(m => typeof m === 'string' ? m : (m && m.name) || '').filter(Boolean);
+  const looksLumber = !names.length || names.filter(n => /\b\d+\s*[x×]\s*\d+\b/i.test(n) || LUMBER_WORDS.test(n)).length >= names.length / 2;
+  const lumber = kind === 'lumber' || (kind === 'auto' && looksLumber);
+  const reloads = (DATA ? placesOf() : []).filter(isReload).map(p => p.name);
+  const one = String((LOOK && LOOK.unit) || 'unit').trim() || 'unit';
+  const many = String((LOOK && LOOK.units) || '').trim() || (/(s|x|ch|sh)$/i.test(one) ? one + 'es' : one + 's');
+  TERMS = lumber ? { lumber: true, one: 'MBF', many: 'MBF', reload: reloads.length === 1 ? reloads[0] : '' }
+                 : { lumber: false, one, many, reload: reloads.length === 1 ? reloads[0] : '' };
+  const h = $('fHint');
+  if (h) h.textContent = TERMS.lumber
+    ? 'Measured in dollars per MBF (thousand board feet), the unit lumber is bought and sold in, so a 24 MBF truckload and an 80 MBF railcar compare fairly. Covers every load on the Shipments tab received in the period selected above (all materials).'
+    : `Measured in dollars per ${one}, so a small truckload and a full railcar compare fairly. The amount on each load comes from the Board Feet column on the Shipments tab: enter it there in ${many}. Covers every load received in the period selected above (all materials).`;
+  sayAll(document.body);
+}
+function say(t) {
+  if (!t || typeof t !== 'string') return t;
+  let o = t;
+  if (TERMS.reload && TERMS.reload.toLowerCase() !== 'reload') {
+    const r = TERMS.reload;
+    o = o.replace(/\b[Tt]he Reload\b/g, r).replace(/\bat Reload\b/g, 'at ' + r).replace(/\bfrom Reload\b/g, 'from ' + r).replace(/\bto Reload\b/g, 'to ' + r);
+  }
+  if (!TERMS.lumber) {
+    const { one, many } = TERMS;
+    o = o.replace(/\bMBF \(thousand board feet\)/g, many)
+         .replace(/\bthousand board feet\b/gi, many)
+         .replace(/\$\s?\/\s?MBF\b/g, '$/' + one)
+         .replace(/\b([Pp]er|[Ee]ach|[Aa]n?|[Oo]ne) MBF\b/g, (m, w) => w + ' ' + one)
+         .replace(/\bMBF\b/g, many)
+         .replace(/\bboard feet\b/g, many)
+         .replace(/\bunit lumber is\b/g, 'unit material is')
+         .replace(/\bLumber\b/g, 'Material').replace(/\blumber\b/g, 'material');
+  }
+  return o;
+}
+function sayNode(n) {
+  if (n.nodeType === 3) { const v = say(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; }
+  if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.nodeName)) return;
+  if (n.title) { const v = say(n.title); if (v !== n.title) n.title = v; }
+  if (n.getAttribute && n.getAttribute('aria-label')) { const a = n.getAttribute('aria-label'), v = say(a); if (v !== a) n.setAttribute('aria-label', v); }
+  n.childNodes.forEach(sayNode);
+}
+function sayAll(root) { if (root) sayNode(root); }
+// Anything drawn later (tables, stories, the "How it's worked out" pop-ups) gets the same wording.
+new MutationObserver(list => list.forEach(m => {
+  if (m.type === 'characterData') sayNode(m.target);
+  else m.addedNodes.forEach(sayNode);
+})).observe(document.body, { childList: true, subtree: true, characterData: true });
+// Chart titles, legends, axis labels and tooltips
+function sayDeep(v, seen = new WeakSet()) {
+  if (typeof v === 'string') return say(v);
+  if (typeof v === 'function') { const f = v; return function (...a) { const r = f.apply(this, a); return Array.isArray(r) ? r.map(say) : say(r); }; }
+  if (!v || typeof v !== 'object' || seen.has(v) || v instanceof Date || ArrayBuffer.isView(v) || (typeof HTMLElement !== 'undefined' && v instanceof HTMLElement)) return v;
+  seen.add(v);
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (typeof v[i] !== 'number') v[i] = sayDeep(v[i], seen); return v; }
+  for (const k of Object.keys(v)) if (k !== 'data' || !Array.isArray(v[k]) || v[k].some(x => typeof x !== 'number')) v[k] = sayDeep(v[k], seen);
+  return v;
+}
+class SayChart extends Chart { constructor(el, cfg) { super(el, sayDeep(cfg)); } }
+
 /* ===== This company's look (admin.html → Look → Dashboard) ===== */
 let LOOK = Look.merged('dash', null);
 let lookDaysSet = false;
@@ -1033,7 +1101,7 @@ function useLook(L) {
   document.querySelectorAll('.two').forEach(el => el.classList.toggle('hidden', [...el.children].every(c => c.classList.contains('hidden'))));
   // Default period, applied once before the person picks one themselves
   if (!lookDaysSet && view.from == null) view.days = Number(L.days);
-  if (M && DATA) { $('title').textContent = (DATA.company ? DATA.company + ' · ' : '') + LOOK.title; }
+  if (M && DATA) { $('title').textContent = (DATA.company ? DATA.company + ' · ' : '') + LOOK.title; makeTerms(); renderAll(); }
 }
 Look.start('dash', useLook);
 load().then(() => { lookDaysSet = true; if (!DEMO) Look.refresh('dash', useLook); });
