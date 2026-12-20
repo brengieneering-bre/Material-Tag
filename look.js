@@ -8,7 +8,7 @@
  */
 const Look = (() => {
   const DEFAULTS = {
-    crew: { title: 'Material Tag', header: '#123f2f', accent: '#1c5a43', logo: '', picker: 'list', inventory: true, textSize: 'normal', notice: '', css: '' },
+    crew: { layout: 'classic', title: 'Material Tag', header: '#123f2f', accent: '#1c5a43', logo: '', picker: 'list', inventory: true, textSize: 'normal', notice: '', css: '' },
     dash: { title: 'Material Dashboard', header: '#991a1a', logo: '', hide: [], days: 30, notice: '', css: '' }
   };
   const qs = new URLSearchParams(location.search);
@@ -44,6 +44,7 @@ const Look = (() => {
       const sig = JSON.stringify(L);
       if (sig === last) return;
       last = sig;
+      if (page === 'crew' && routeCrew(L)) return;   // this company uses the other crew layout
       apply(page, L, !!draft);
       if (onChange) onChange(L);
     };
@@ -58,6 +59,24 @@ const Look = (() => {
         use(d.look);
       })
       .catch(() => {});
+  }
+
+  /** Each company can have its own crew page layout (admin.html → Look → Crew page → Layout).
+   *  index.html is the standard page and yard.html the big-button one; a page that isn't this
+   *  company's layout swaps itself for the right one, keeping the ?c=CODE link the crew already has. */
+  function routeCrew(L) {
+    const have = document.documentElement.dataset.layout;
+    if (!have) return false;
+    const wantYard = L.layout === 'yard';
+    if ((have === 'yard') === wantYard) return false;
+    try {   // never bounce back and forth if something is off
+      const n = +(sessionStorage.getItem('mt.route') || 0), t = +(sessionStorage.getItem('mt.routeT') || 0);
+      if (Date.now() - t < 5000 && n >= 2) return false;
+      sessionStorage.setItem('mt.route', Date.now() - t < 5000 ? n + 1 : 1);
+      sessionStorage.setItem('mt.routeT', Date.now());
+    } catch (e) {}
+    location.replace((wantYard ? 'yard.html' : './') + location.search + location.hash);
+    return true;
   }
 
   /** Call after sign-in, when the company code may have just become known. */

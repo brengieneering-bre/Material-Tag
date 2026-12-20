@@ -81,6 +81,10 @@
   #pop b{display:block;color:#f3b9b9;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
   #pop p{margin:0 0 8px}
   .two:has(>section.hidden){grid-template-columns:1fr}
+  .assume{border:1px solid var(--line,#d9dcd6);border-left:4px solid #5c5c66;border-radius:6px;padding:10px 14px;margin:10px 0 4px;background:#f7f8f6;font-size:14px}
+  .assume h3{margin:0 0 6px;font-size:14px}
+  .assume ul{margin:0;padding-left:20px} .assume li{margin:3px 0}
+  .assume .flag{margin:8px 0 0;color:#8a5a00}
   @media (max-width:820px){.charts,.two{grid-template-columns:1fr}}
 </style>
 </head>
@@ -129,10 +133,11 @@
   <section class="card" data-sec="freight">
     <h2 data-i="s_freight">Truck vs rail freight</h2>
     <p class="hint">Measured in dollars per MBF (thousand board feet), the unit lumber is bought and sold in, so a 24 MBF truckload and an 80 MBF railcar compare fairly. Covers every load on the Shipments tab received in the period selected above (all materials).</p>
+    <div class="assume" id="fAssume"></div>
     <div class="story" id="fStory"></div>
     <div class="scroll" id="fModes"></div>
     <h3 data-i="s_yard" style="font-size:14px;margin:18px 0 4px">By yard: rail through the Reload vs truck straight to the yard</h3>
-    <p class="hint">Rail stops at the Reload, so for each yard the in-house cost of your own trucks hauling it on is added, averaged from the In-House Trips tab. Direct truck is what the outside trucking company charged for loads delivered straight to that yard.</p>
+    <p class="hint">Rail stops at the Reload, so for each yard the in-house cost of your own trucks hauling it on is added, averaged from the In-House Trips tab. Direct truck is what the third-party trucking company charged for loads delivered straight to that yard.</p>
     <div class="story" id="yStory"></div>
     <div class="scroll" id="fYards"></div>
     <div class="charts" style="margin-top:14px">
@@ -228,22 +233,26 @@ const INFO = {
   c_flow: ['Assigned (received) and Removed (used) counts from the Log. One bar per day for periods up to 31 days, one per week for longer ones.', 'When blue is taller, stock is building up. When red is taller, stock is being drawn down.'],
 
   // Truck vs rail
-  s_freight: ['Every row on the Shipments tab received in the selected period, split by Mode. All costs are divided by MBF (thousand board feet).', 'Per MBF is how lumber is priced, so a small truckload and a big railcar can be compared fairly.'],
-  f_loads: ['Count of Shipments rows with that Mode received in the period.', 'How many loads came in.'],
+  s_freight: ['Every row on the Shipments tab received in the selected period. A load delivered to the Reload counts as rail; a load delivered straight to a yard counts as third-party truck. Rail also gets your in-house trucking cost from the Reload. All costs are divided by MBF (thousand board feet).', 'Per MBF is how lumber is priced, so a small truckload and a big railcar can be compared fairly.'],
+  f_loads: ['Count of Shipments rows received in the period. Delivered To = a Reload location counts as rail; Delivered To = a yard counts as truck.', 'How many loads came in each way.'],
+  f_billed: ['Line-haul + reload / handling + final delivery + other on the Shipments tab, ÷ MBF. For truck this is the third-party trucking bill; for rail it is everything billed to get the railcar to the Reload.', 'What was billed to get each MBF here.'],
+  f_inhouse: ['In-House Trips from the Reload: (driver pay + fuel + other) ÷ MBF hauled. Trips in the period; if none, all trips ever logged. Added to every rail MBF, on the assumption that rail lumber is trucked on from the Reload once.', 'What your own trucks add to each MBF that comes by rail.'],
+  f_spent: ['Driver pay + fuel + other on In-House Trips dated in the period.', 'What your own trucking actually cost in this period.'],
   f_mbf: ['Total Board Feet on those loads ÷ 1,000.', 'How much lumber came in, in the unit lumber is priced in.'],
   f_perload: ['MBF received ÷ number of loads that have board feet entered.', 'The average size of a load. A railcar usually carries several truckloads\' worth.'],
-  f_freight: ['Total freight (line-haul + reload / handling + final delivery + other) ÷ total MBF. Loads with no board feet are left out.', 'What it cost to move each thousand board feet. Lower is cheaper.'],
+  f_freight: ['Billed freight per MBF + in-house trucking per MBF. Truck has no in-house part. Loads with no board feet are left out.', 'The full cost to move each MBF to where it is used. Lower is cheaper.'],
   f_lumber: ['Total Lumber Cost ÷ MBF, using only loads that have a lumber cost entered.', 'The price paid for the lumber itself.'],
-  f_landed: ['(Lumber cost + freight) ÷ MBF, using loads that have both.', 'What each MBF really cost once it arrived.'],
-  f_total: ['Sum of every freight charge on those loads.', 'Dollars spent on freight in the period.'],
+  f_landed: ['(Lumber cost + billed freight) ÷ MBF, using loads that have both, plus in-house trucking per MBF for rail.', 'What each MBF really cost once it reached the yard.'],
+  f_total: ['Sum of every freight charge on the Shipments tab for those loads.', 'Dollars billed for freight in the period, not counting your own trucks.'],
   f_transit: ['Average of Date Received minus Ship Date, for loads that have both dates.', 'How long loads spent on the way. Time in transit uses up part of the usage window before the unit is tagged.'],
-  c_loads: ['One dot per load: that load\'s total freight ÷ its MBF, placed on the date received.', 'Shows how freight cost per MBF changes from load to load and over time.'],
-  c_parts: ['Each freight column on the Shipments tab, added up and ÷ total MBF for that mode, stacked.', 'Shows what the cost is made of. Rail can be cheap on line-haul but adds reload and delivery.'],
+  c_loads: ['One dot per load: that load\'s billed freight ÷ its MBF, plus the in-house trucking per MBF for rail loads, placed on the date received.', 'Shows how freight cost per MBF changes from load to load and over time.'],
+  c_parts: ['Each freight column on the Shipments tab, added up and ÷ total MBF for truck or rail, stacked. Rail also has your in-house trucking on top.', 'Shows what the cost is made of. Rail can be cheap on line-haul but adds reload and delivery.'],
   s_loads: ['Shipments rows received in the period, newest first.', 'The loads behind the numbers above.'],
   l_mbf: ['Board Feet ÷ 1,000 for this load.', 'Size of the load.'],
-  l_freight: ['Line-haul + reload / handling + final delivery + other for this load.', 'Everything paid to get this load here, not counting the lumber.'],
-  l_per: ['This load\'s freight ÷ its MBF.', 'Freight cost per thousand board feet on this one load.'],
-  l_landed: ['(This load\'s lumber cost + freight) ÷ its MBF.', 'What each MBF on this load cost once it arrived.'],
+  l_freight: ['Line-haul + reload / handling + final delivery + other for this load.', 'Everything billed to get this load here, not counting the lumber or your own trucks.'],
+  l_by: ['Worked out from Delivered To: a Reload location means rail, a yard means third-party truck. If Delivered To is blank or not on the Locations tab, the Mode column is used.', 'How this load got to you.'],
+  l_per: ['This load\'s billed freight ÷ its MBF, plus in-house trucking per MBF if it came by rail.', 'Full freight cost per thousand board feet on this one load.'],
+  l_landed: ['(This load\'s lumber cost + billed freight) ÷ its MBF, plus in-house trucking per MBF if it came by rail.', 'What each MBF on this load cost once it reached the yard.'],
   l_transit: ['Date Received minus Ship Date.', 'Days this load was on the way.'],
 
   // By yard
@@ -251,9 +260,9 @@ const INFO = {
   y_miles: ['Google Maps driving miles from the Reload\'s address to this location\'s address (Locations tab, column E).', 'How far your truck drives one way.'],
   y_trip: ['Average total cost (driver pay + fuel + other) of trips to this yard on the In-House Trips tab. With no trips logged, miles × miles counted per trip × cost per mile.', 'What one run of your truck to this yard costs.'],
   y_inhouse: ['Total cost of trips to this yard ÷ total MBF hauled. Uses trips in the period; if none, all trips ever logged; if none, the estimate on the Locations tab.', 'What your own trucking adds to each MBF going to this yard.'],
-  y_reload: ['Rail loads in the period: (line-haul + reload / handling + other) ÷ MBF. Final Delivery is left out, because your trucks do that leg.', 'Cost to get each MBF by rail as far as the Reload.'],
+  y_reload: ['Rail loads (delivered to the Reload) in the period: everything billed on the Shipments tab ÷ MBF.', 'Cost to get each MBF by rail as far as the Reload.'],
   y_via: ['Rail at Reload $/MBF + In-house $/MBF.', 'Full freight cost per MBF for lumber that comes by rail and your truck brings to this yard.'],
-  y_direct: ['Truck loads with Delivered To set to this yard: total freight ÷ total MBF.', 'What the outside trucking company charges per MBF to bring it straight here.'],
+  y_direct: ['Loads with Delivered To set to this yard: total freight ÷ total MBF. Arriving straight at a yard means a third-party truck.', 'What the third-party trucking company charges per MBF to bring it straight here.'],
   y_cheaper: ['Whichever of Rail via Reload and Direct truck is lower.', 'The cheaper way to get lumber to this yard in this period.'],
   y_diff: ['The gap between Rail via Reload and Direct truck, per MBF.', 'How much the cheaper route saves on each MBF. Multiply by MBF received for dollars.'],
   y_moved: ['"Moved" entries in the Log from the Reload to this yard, in the period.', 'Units your crew actually brought from the Reload to this yard.'],
@@ -582,11 +591,11 @@ function renderYards(list, from, toEnd) {
     $('fYards').innerHTML = ''; return;
   }
 
-  // Rail cost delivered to the Reload: line-haul + reload handling + other. Final Delivery is left out,
-  // because here your own trucks do that leg and are costed from mileage.
+  // Rail cost delivered to the Reload: everything billed on the Shipments tab for loads that arrived at the Reload.
+  // Getting it on to the yard is your own trucks, costed from the In-House Trips tab below.
   const rail = list.filter(s => s.mode === 'Rail' && s.bf);
   const railMbf = rail.reduce((a, s) => a + s.bf, 0) / 1000;
-  const railAtReload = railMbf ? rail.reduce((a, s) => a + s.lineHaul + s.reload + s.other, 0) / railMbf : null;
+  const railAtReload = railMbf ? rail.reduce((a, s) => a + s.freight, 0) / railMbf : null;
 
   const needs = [];
   if (!reloads.length) needs.push('Type "Reload" for the reload on the Locations tab');
@@ -594,14 +603,7 @@ function renderYards(list, from, toEnd) {
   // In-house cost per yard: the average of real trips logged on the In-House Trips tab.
   // Trips in the selected period first; if none, every trip ever logged to that yard;
   // if none at all, the cost-per-mile estimate from the Locations tab.
-  const trips = (DATA.trips || []).map(t => {
-    const cost = (+t.driver || 0) + (+t.fuel || 0) + (+t.other || 0);
-    return Object.assign({}, t, { t: Date.parse(t.date), cost, bf: +t.boardFeet > 0 ? +t.boardFeet : null });
-  }).filter(t => !isNaN(t.t) && t.bf && t.cost > 0 && (!t.from || !reloads.length || reloads.some(r => same(r, t.from))));
-  const avgTrips = ts => {
-    const mbf = ts.reduce((a, t) => a + t.bf, 0) / 1000;
-    return { n: ts.length, per: ts.reduce((a, t) => a + t.cost, 0) / mbf, trip: ts.reduce((a, t) => a + t.cost, 0) / ts.length };
-  };
+  const trips = reloadTrips();
 
   const rows = yards.map(y => {
     const direct = list.filter(s => s.mode === 'Truck' && s.bf && same(s.deliveredTo, y.name));
@@ -659,7 +661,28 @@ function renderYards(list, from, toEnd) {
       <td>${better(r)}</td>
       <td class="num">${r.viaRail != null && r.directPer != null ? money(Math.abs(r.directPer - r.viaRail)) : '—'}</td>
       <td class="num">${r.moved}</td></tr>`).join('') + '</tbody></table>' +
-    `<div class="note">In-house cost is total trip cost (driver pay + fuel + other) ÷ MBF hauled, from the In-House Trips tab. A yard with no trips logged uses the estimate on the Locations tab instead (miles × ${perTrip} × ${cpm ? money(cpm) : 'cost per mile'} ÷ ${mbfTrip ? mbfTrip + ' MBF' : 'MBF per trip'}). Direct truck is what the outside trucking company charged.</div>`;
+    `<div class="note">Rail at Reload is everything billed for loads delivered to the Reload. In-house cost is total trip cost (driver pay + fuel + other) ÷ MBF hauled, from the In-House Trips tab. A yard with no trips logged uses the estimate on the Locations tab instead (miles × ${perTrip} × ${cpm ? money(cpm) : 'cost per mile'} ÷ ${mbfTrip ? mbfTrip + ' MBF' : 'MBF per trip'}). Direct truck is what the third-party trucking company charged for loads delivered straight to that yard.</div>`;
+}
+
+/* ===== In-house trucking: trips your own trucks made from the Reload (In-House Trips tab) ===== */
+function reloadTrips() {
+  const reloads = placesOf().filter(isReload).map(p => p.name);
+  return (DATA.trips || []).map(t => {
+    const cost = (+t.driver || 0) + (+t.fuel || 0) + (+t.other || 0);
+    return Object.assign({}, t, { t: Date.parse(t.date), cost, bf: +t.boardFeet > 0 ? +t.boardFeet : null });
+  }).filter(t => !isNaN(t.t) && t.bf && t.cost > 0 && (!t.from || !reloads.length || reloads.some(r => same(r, t.from))));
+}
+function avgTrips(ts) {
+  const mbf = ts.reduce((a, t) => a + t.bf, 0) / 1000;
+  return { n: ts.length, per: ts.reduce((a, t) => a + t.cost, 0) / mbf, trip: ts.reduce((a, t) => a + t.cost, 0) / ts.length };
+}
+// In-house $/MBF added to every rail MBF: trips in the period, else every trip ever logged.
+function inhouseRate(from, toEnd) {
+  const all = reloadTrips(), inPeriod = all.filter(t => t.t >= from && t.t < toEnd);
+  const spent = inPeriod.reduce((a, t) => a + t.cost, 0);
+  if (inPeriod.length) return Object.assign(avgTrips(inPeriod), { source: 'period', spent });
+  if (all.length) return Object.assign(avgTrips(all), { source: 'all', spent: inPeriod.length ? spent : null });
+  return { n: 0, per: null, trip: null, source: '', spent: null };
 }
 
 /* ===== Truck vs rail ===== */
@@ -668,13 +691,25 @@ const money = (n, dp = 2) => n == null || isNaN(n) ? '—' : '$' + n.toLocaleStr
 const mbfText = bf => (bf / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
 const modeOf = m => /^rail/i.test(m) ? 'Rail' : /^truck/i.test(m) ? 'Truck' : '';
 
+// How a load got here, from where it was delivered:
+//   delivered to a Reload  -> came by rail (then our own trucks take it on)
+//   delivered to a yard    -> came by a third-party truck
+// Only if Delivered To is blank or not on the Locations tab does the Mode column decide.
+function routeOf(s) {
+  const p = placesOf().find(x => same(x.name, s.deliveredTo));
+  const col = modeOf(s.mode);
+  if (p) { const mode = isReload(p) ? 'Rail' : 'Truck'; return { mode, by: 'place', clash: !!col && col !== mode, col }; }
+  return { mode: col, by: col ? 'column' : '', clash: false, col };
+}
+
 function shipmentsIn(from, toEnd) {
   return (DATA.shipments || []).map(s => {
     const parts = { lineHaul: +s.lineHaul || 0, reload: +s.reload || 0, delivery: +s.delivery || 0, other: +s.other || 0 };
     const freight = parts.lineHaul + parts.reload + parts.delivery + parts.other;
     const bf = +s.boardFeet > 0 ? +s.boardFeet : null;
     const t = Date.parse(s.received), ts = Date.parse(s.shipped);
-    return Object.assign({}, s, parts, { t, mode: modeOf(s.mode), freight, bf,
+    const route = routeOf(s);
+    return Object.assign({}, s, parts, { t, mode: route.mode, route, freight, bf,
       perMBF: bf ? freight / (bf / 1000) : null,
       landed: bf && s.lumber > 0 ? (s.lumber + freight) / (bf / 1000) : null,
       transit: isNaN(ts) ? null : Math.round((t - ts) / DAY) });
@@ -705,6 +740,36 @@ function renderFreight(from, toEnd) {
   const list = shipmentsIn(from, toEnd);
   const T = modeTotals(list.filter(s => s.mode === 'Truck'));
   const R = modeTotals(list.filter(s => s.mode === 'Rail'));
+  // Rail = billed freight to the Reload + our own trucking from the Reload. Truck (third party) has no in-house part.
+  const IH = inhouseRate(from, toEnd);
+  const ih = IH.per;
+  T.inhouse = 0; T.all = T.perMBF; T.landedAll = T.landed;
+  R.inhouse = ih; R.all = R.perMBF != null ? R.perMBF + (ih || 0) : null;
+  R.landedAll = R.landed != null ? R.landed + (ih || 0) : null;
+  list.forEach(s => { s.allPer = s.perMBF == null ? null : s.perMBF + (s.mode === 'Rail' ? (ih || 0) : 0);
+                      s.landedAll = s.landed == null ? null : s.landed + (s.mode === 'Rail' ? (ih || 0) : 0); });
+
+  // The assumptions, stated on the page
+  const reloadNames = placesOf().filter(isReload).map(p => p.name);
+  const yardNames = yardList().map(p => p.name);
+  const nm = a => a.length ? a.map(esc).join(', ') : '';
+  const flags = [];
+  const clash = list.filter(s => s.route.clash);
+  const byCol = list.filter(s => s.route.by === 'column');
+  if (!reloadNames.length) flags.push('No location has Type "Reload" on the Locations tab, so loads are split by the Mode column instead.');
+  if (clash.length) flags.push(`${plural(clash.length, 'load')} ${clash.length === 1 ? 'has' : 'have'} a Mode that doesn't match where ${clash.length === 1 ? 'it' : 'they'} arrived (${clash.slice(0, 3).map(s => esc(s.load || fmtDate(s.t))).join(', ')}${clash.length > 3 ? ', …' : ''}). The dashboard goes by where ${clash.length === 1 ? 'it' : 'they'} arrived.`);
+  if (byCol.length && reloadNames.length) flags.push(`${plural(byCol.length, 'load')} ${byCol.length === 1 ? 'has' : 'have'} a Delivered To that isn't on the Locations tab, so the Mode column was used for ${byCol.length === 1 ? 'it' : 'them'}.`);
+  const rDel = list.filter(s => s.mode === 'Rail' && s.delivery > 0).length;
+  if (rDel && ih != null) flags.push(`${plural(rDel, 'rail load')} also ${rDel === 1 ? 'has' : 'have'} a Final Delivery charge. It is counted with the rail freight, and in-house trucking is still added on top. If a third party did that delivery instead of your trucks, the rail figure is a little high.`);
+  const ihTxt = ih == null ? 'no in-house trips from the Reload are logged yet, so rail shows the billed freight only. Log trips on the In-House Trips tab to include them.'
+    : `${money(ih)} per MBF, ${IH.source === 'period' ? `from ${plural(IH.n, 'trip')} in this period` : `from all ${plural(IH.n, 'trip')} logged (none in this period)`}.`;
+  $('fAssume').innerHTML = `<h3>How loads are counted</h3><ul>
+      <li><b>Arrived at the Reload${reloadNames.length ? ` (${nm(reloadNames)})` : ''}</b> → it came <b style="color:${MODE_COLOR.Rail}">by rail</b>.</li>
+      <li><b>Moved from the Reload to another yard</b> → <b>our own trucks</b> (in-house), costed from the In-House Trips tab.</li>
+      <li><b>Arrived straight at a yard${yardNames.length ? ` (${nm(yardNames)})` : ''}</b> → it came by a <b style="color:${MODE_COLOR.Truck}">third-party truck</b>. That is the truck cost.</li>
+      <li><b>Rail cost = rail freight to the Reload + our in-house trucking</b>, assuming each rail MBF is trucked on once. In-house trucking: ${ihTxt}</li>
+    </ul><p class="hint" style="margin:6px 0 0">Where a load arrived comes from Delivered To on the Shipments tab, matched to the Type on the Locations tab.</p>` +
+    flags.map(f => `<p class="flag">${f}</p>`).join('');
 
   // Story
   const lines = [];
@@ -713,26 +778,30 @@ function renderFreight(from, toEnd) {
       ? 'No loads were received in this period. Pick a longer period above.'
       : 'No loads on the Shipments tab yet. Add one row per truckload or railcar, with the board feet from the mill tally and each freight charge, and the comparison appears here.');
   } else if (T.perMBF != null && R.perMBF != null) {
-    const diff = T.perMBF - R.perMBF;
-    if (Math.abs(diff) < 0.005) lines.push(`Truck and rail cost the same in freight: ${money(R.perMBF)} per MBF.`);
-    else if (diff > 0) lines.push(`<b>Rail was cheaper by ${money(diff)} per MBF</b> (rail ${money(R.perMBF)}, truck ${money(T.perMBF)}). On the ${mbfText(R.mbf * 1000)} MBF that came by rail, that is about <b>${money(diff * R.mbf, 0)} saved</b> compared with trucking it.`);
-    else lines.push(`<b>Truck was cheaper by ${money(-diff)} per MBF</b> (truck ${money(T.perMBF)}, rail ${money(R.perMBF)}). The ${mbfText(R.mbf * 1000)} MBF that came by rail cost about <b>${money(-diff * R.mbf, 0)} more</b> than trucking it would have.`);
-    if (R.parts && (R.parts.reload || R.parts.delivery)) {
-      lines.push(`Rail line-haul alone was ${money(R.parts.lineHaul)} per MBF. Reload handling added ${money(R.parts.reload)} and the final delivery to the yard added ${money(R.parts.delivery)}${R.parts.other ? `, plus ${money(R.parts.other)} in other charges` : ''}. Those extra steps are what decide whether rail really comes out ahead.`);
+    const diff = T.all - R.all;
+    const railTxt = ih != null ? `rail ${money(R.all)}, which is ${money(R.perMBF)} rail freight + ${money(ih)} our trucking` : `rail ${money(R.all)}`;
+    if (Math.abs(diff) < 0.005) lines.push(`Third-party truck and rail cost the same: ${money(R.all)} per MBF.`);
+    else if (diff > 0) lines.push(`<b>Rail was cheaper by ${money(diff)} per MBF</b> (${railTxt}; third-party truck ${money(T.all)}). On the ${mbfText(R.mbf * 1000)} MBF that came by rail, that is about <b>${money(diff * R.mbf, 0)} saved</b> compared with having it trucked in.`);
+    else lines.push(`<b>Third-party truck was cheaper by ${money(-diff)} per MBF</b> (truck ${money(T.all)}; ${railTxt}). The ${mbfText(R.mbf * 1000)} MBF that came by rail cost about <b>${money(-diff * R.mbf, 0)} more</b> than having it trucked in would have.`);
+    if (ih != null && Math.sign(T.perMBF - R.perMBF) !== Math.sign(diff) && Math.abs(T.perMBF - R.perMBF) >= 0.005) {
+      lines.push(`On rail freight alone, rail looks ${R.perMBF < T.perMBF ? 'cheaper' : 'dearer'} (${money(R.perMBF)} vs ${money(T.perMBF)}). Adding your own trucking from the Reload is what flips it.`);
     }
-    if (T.landed != null && R.landed != null) {
-      const ld = T.landed - R.landed;
-      lines.push(`With the lumber price included (landed cost), rail came to ${money(R.landed)} per MBF and truck ${money(T.landed)}${Math.abs(ld) >= 0.005 ? `, a ${money(Math.abs(ld))} difference in favor of ${ld > 0 ? 'rail' : 'truck'}` : ''}.`);
+    if (R.parts && (R.parts.reload || R.parts.delivery)) {
+      lines.push(`Rail line-haul alone was ${money(R.parts.lineHaul)} per MBF. Reload handling added ${money(R.parts.reload)}${R.parts.delivery ? `, billed final delivery ${money(R.parts.delivery)}` : ''}${R.parts.other ? `, other charges ${money(R.parts.other)}` : ''}${ih != null ? `, and your own trucks ${money(ih)}` : ''}. Those extra steps are what decide whether rail really comes out ahead.`);
+    }
+    if (T.landedAll != null && R.landedAll != null) {
+      const ld = T.landedAll - R.landedAll;
+      lines.push(`With the lumber price included (landed cost), rail came to ${money(R.landedAll)} per MBF and third-party truck ${money(T.landedAll)}${Math.abs(ld) >= 0.005 ? `, a ${money(Math.abs(ld))} difference in favor of ${ld > 0 ? 'rail' : 'truck'}` : ''}.`);
     }
     if (T.transit != null && R.transit != null) {
       lines.push(`Rail loads took ${R.transit.toFixed(1)} days on average from ship date to receipt, truck ${T.transit.toFixed(1)} days. Longer transit means less of the usage window is left once the lumber is tagged.`);
     }
   } else {
     const only = T.perMBF != null ? ['Truck', T] : R.perMBF != null ? ['Rail', R] : null;
-    lines.push(only ? `Only ${only[0].toLowerCase()} loads have board feet in this period (${money(only[1].perMBF)} per MBF in freight). A comparison needs at least one truck load and one rail load with board feet.`
+    lines.push(only ? `Only ${only[0] === 'Rail' ? 'rail' : 'third-party truck'} loads have board feet in this period (${money(only[1].all)} per MBF${only[0] === 'Rail' && ih != null ? ', including your own trucking' : ''}). A comparison needs at least one load delivered to the Reload and one delivered straight to a yard, with board feet.`
                     : 'None of the loads in this period have board feet entered, so a cost per MBF can\'t be worked out.');
   }
-  if (R.loads && yardList().length) lines.push('These rail figures stop at the Reload. The cost of bringing it on to each yard with your own trucks is added in the yard comparison below.');
+  if (R.loads && yardList().length) lines.push('Rail uses one in-house rate for all yards. The yard comparison below uses each yard\'s own trip cost, since a far yard costs more to reach than a near one.');
   const missing = T.missingBf + R.missingBf;
   if (missing) lines.push(`${plural(missing, 'load')} in this period ${missing === 1 ? 'has' : 'have'} no board feet entered and ${missing === 1 ? 'is' : 'are'} left out of the $/MBF figures.`);
   $('fStory').innerHTML = lines.map(l => `<p>${l}</p>`).join('');
@@ -741,14 +810,17 @@ function renderFreight(from, toEnd) {
   const row = (label, t, r, fmt, key) => `<tr><td>${label}${info(key)}</td><td class="num">${fmt(t)}</td><td class="num">${fmt(r)}</td></tr>`;
   const n0 = v => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 1 });
   $('fModes').innerHTML = !list.length ? '' : `<table style="max-width:620px"><thead><tr><th></th>
-      <th class="num" style="color:${MODE_COLOR.Truck}">Truck</th><th class="num" style="color:${MODE_COLOR.Rail}">Rail</th></tr></thead><tbody>` +
+      <th class="num" style="color:${MODE_COLOR.Truck}">Truck<div class="est">third party, straight to a yard</div></th><th class="num" style="color:${MODE_COLOR.Rail}">Rail<div class="est">to the Reload + our trucks</div></th></tr></thead><tbody>` +
     row('Loads received', T.loads, R.loads, n0, 'f_loads') +
     row('MBF received', T.mbf, R.mbf, n0, 'f_mbf') +
     row('Average MBF per load', T.perLoad, R.perLoad, n0, 'f_perload') +
-    row('<b>Freight per MBF</b>', T.perMBF, R.perMBF, v => `<b>${money(v)}</b>`, 'f_freight') +
+    row('Billed freight per MBF', T.perMBF, R.perMBF, money, 'f_billed') +
+    row('+ Our in-house trucking per MBF', T.priced ? 0 : null, R.priced ? R.inhouse : null, v => v === 0 ? '<span class="est">none</span>' : money(v), 'f_inhouse') +
+    row('<b>Total freight per MBF</b>', T.all, R.all, v => `<b>${money(v)}</b>`, 'f_freight') +
     row('Lumber price per MBF', T.lumberPerMBF, R.lumberPerMBF, money, 'f_lumber') +
-    row('<b>Landed cost per MBF</b> (lumber + freight)', T.landed, R.landed, v => `<b>${money(v)}</b>`, 'f_landed') +
-    row('Total freight paid', T.priced ? T.freight : null, R.priced ? R.freight : null, v => money(v, 0), 'f_total') +
+    row('<b>Landed cost per MBF</b> (lumber + all freight)', T.landedAll, R.landedAll, v => `<b>${money(v)}</b>`, 'f_landed') +
+    row('Total freight billed', T.priced ? T.freight : null, R.priced ? R.freight : null, v => money(v, 0), 'f_total') +
+    row('In-house trucking spent', null, IH.spent, v => v == null ? '—' : money(v, 0), 'f_spent') +
     row('Average transit days', T.transit, R.transit, v => v == null ? '—' : v.toFixed(1), 'f_transit') +
     '</tbody></table>';
 
@@ -760,7 +832,7 @@ function renderFreight(from, toEnd) {
   charts.loads = new Chart($('cLoads'), {
     type: 'scatter',
     data: { datasets: ['Truck', 'Rail'].map(m => ({ label: m, backgroundColor: MODE_COLOR[m], borderColor: MODE_COLOR[m], pointRadius: 5,
-      data: list.filter(s => s.mode === m && s.perMBF != null).map(s => ({ x: s.t, y: +s.perMBF.toFixed(2), load: s.load })) })) },
+      data: list.filter(s => s.mode === m && s.allPer != null).map(s => ({ x: s.t, y: +s.allPer.toFixed(2), load: s.load })) })) },
     options: { maintainAspectRatio: false,
       scales: { x: { type: 'linear', min: from, max: toEnd, ticks: { maxTicksLimit: 7, callback: v => fmtShort(v) } },
                 y: { beginAtZero: true, ticks: { callback: v => '$' + v } } },
@@ -768,11 +840,12 @@ function renderFreight(from, toEnd) {
         tooltip: { callbacks: { label: c => `${c.dataset.label} ${c.raw.load ? c.raw.load + ' ' : ''}· ${fmtShort(c.raw.x)} · ${money(c.raw.y)}/MBF` } } } }
   });
   if (charts.parts) charts.parts.destroy();
-  const P = [['lineHaul', 'Line-haul', '#5c5c66'], ['reload', 'Reload / handling', '#c27a00'], ['delivery', 'Final delivery', '#2f8a4c'], ['other', 'Other charges', '#7a3fa0']];
+  const P = [['lineHaul', 'Line-haul', '#5c5c66'], ['reload', 'Reload / handling', '#c27a00'], ['delivery', 'Final delivery (billed)', '#2f8a4c'], ['other', 'Other charges', '#7a3fa0']];
   charts.parts = new Chart($('cParts'), {
     type: 'bar',
-    data: { labels: ['Truck', 'Rail'], datasets: P.map(([k, label, c]) => ({ label, backgroundColor: c,
-      data: [T.parts ? +T.parts[k].toFixed(2) : 0, R.parts ? +R.parts[k].toFixed(2) : 0] })) },
+    data: { labels: ['Truck (third party)', 'Rail + our trucks'], datasets: P.map(([k, label, c]) => ({ label, backgroundColor: c,
+      data: [T.parts ? +T.parts[k].toFixed(2) : 0, R.parts ? +R.parts[k].toFixed(2) : 0] }))
+      .concat([{ label: 'Our in-house trucking', backgroundColor: '#1c5a43', data: [0, R.parts && ih != null ? +ih.toFixed(2) : 0] }]) },
     options: { maintainAspectRatio: false,
       scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { callback: v => '$' + v } } },
       plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
@@ -781,10 +854,10 @@ function renderFreight(from, toEnd) {
 
   // Loads table
   $('fLoads').innerHTML = !list.length ? '<div class="empty">No loads in this period.</div>' :
-    `<table><thead><tr><th>Received</th><th>Mode</th><th>Delivered to</th><th>Load ID</th><th>Origin</th><th class="num">MBF${info('l_mbf')}</th><th class="num">Freight${info('l_freight')}</th><th class="num">Freight $/MBF${info('l_per')}</th><th class="num">Landed $/MBF${info('l_landed')}</th><th class="num">Transit${info('l_transit')}</th></tr></thead><tbody>` +
-    list.slice().reverse().map(s => `<tr><td>${fmtDate(s.t)}</td><td style="color:${MODE_COLOR[s.mode]};font-weight:600">${s.mode}</td>
+    `<table><thead><tr><th>Received</th><th>Came by${info('l_by')}</th><th>Delivered to</th><th>Load ID</th><th>Origin</th><th class="num">MBF${info('l_mbf')}</th><th class="num">Freight${info('l_freight')}</th><th class="num">Freight $/MBF${info('l_per')}</th><th class="num">Landed $/MBF${info('l_landed')}</th><th class="num">Transit${info('l_transit')}</th></tr></thead><tbody>` +
+    list.slice().reverse().map(s => `<tr><td>${fmtDate(s.t)}</td><td style="color:${MODE_COLOR[s.mode]};font-weight:600">${s.mode === 'Rail' ? 'Rail' : 'Truck (3rd party)'}${s.route.clash ? `<div class="est" style="color:#8a5a00">Mode column says ${esc(s.route.col)}</div>` : s.route.by === 'column' ? '<div class="est">from Mode column</div>' : ''}</td>
       <td>${esc(s.deliveredTo)}</td><td>${esc(s.load)}</td><td>${esc(s.origin)}</td><td class="num">${s.bf ? mbfText(s.bf) : '<span class="est">missing</span>'}</td>
-      <td class="num">${money(s.freight, 0)}</td><td class="num">${money(s.perMBF)}</td><td class="num">${money(s.landed)}</td>
+      <td class="num">${money(s.freight, 0)}</td><td class="num">${money(s.allPer)}</td><td class="num">${money(s.landedAll)}</td>
       <td class="num">${s.transit == null ? '—' : s.transit + ' d'}</td></tr>`).join('') + '</tbody></table>';
 }
 

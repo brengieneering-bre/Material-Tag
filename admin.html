@@ -156,6 +156,10 @@
 
   <div id="lkCrew">
     <div class="grid">
+      <div style="grid-column:1/-1"><label for="cLayout">Crew page layout</label><select id="cLayout">
+        <option value="classic">Standard (one screen)</option>
+        <option value="yard">Big-button yard app (step by step)</option></select>
+        <p class="hint">Only this company's crew phones change. Everyone else keeps the standard page. Their link stays the same.</p></div>
       <div><label for="cTitle">Page title</label><input id="cTitle"></div>
       <div><label for="cLogo">Logo image link (optional)</label><input id="cLogo" type="url" placeholder="https://…/logo.png"></div>
       <div><label for="cHeaderT">Header colour</label><div class="lk-color"><input type="color" id="cHeader" aria-label="Header colour"><input id="cHeaderT" class="mono" maxlength="7"></div></div>
@@ -383,7 +387,7 @@ async function openLook(c) {
 function colorPair(id, val) { $(id).value = val; $(id + 'T').value = val; }
 function fillLook() {
   const C = Look.merged('crew', lk.look), D = Look.merged('dash', lk.look);
-  $('cTitle').value = C.title; $('cLogo').value = C.logo; colorPair('cHeader', C.header); colorPair('cAccent', C.accent);
+  $('cLayout').value = C.layout || 'classic'; $('cTitle').value = C.title; $('cLogo').value = C.logo; colorPair('cHeader', C.header); colorPair('cAccent', C.accent);
   $('cPicker').value = C.picker; $('cText').value = C.textSize; $('cInv').checked = C.inventory !== false;
   $('cNotice').value = C.notice; $('cCss').value = C.css;
   $('dTitle').value = D.title; $('dLogo').value = D.logo; colorPair('dHeader', D.header); $('dDays').value = String(D.days);
@@ -395,7 +399,7 @@ function fillLook() {
 // Read the form, keeping only what differs from the standard look, so the default can change later for everyone.
 function readLook() {
   const hex = id => /^#[0-9a-f]{6}$/i.test($(id + 'T').value.trim()) ? $(id + 'T').value.trim().toLowerCase() : $(id).value.toLowerCase();
-  const crew = { title: $('cTitle').value.trim(), logo: $('cLogo').value.trim(), header: hex('cHeader'), accent: hex('cAccent'),
+  const crew = { layout: $('cLayout').value, title: $('cTitle').value.trim(), logo: $('cLogo').value.trim(), header: hex('cHeader'), accent: hex('cAccent'),
     picker: $('cPicker').value, textSize: $('cText').value, inventory: $('cInv').checked, notice: $('cNotice').value.trim(), css: $('cCss').value.trim() };
   const dash = { title: $('dTitle').value.trim(), logo: $('dLogo').value.trim(), header: hex('dHeader'), days: Number($('dDays').value),
     hide: [...$('dSecs').querySelectorAll('input:not(:checked)')].map(x => x.dataset.sec), notice: $('dNotice').value.trim(), css: $('dCss').value.trim() };
