@@ -276,7 +276,7 @@
   <!-- TAG SCREENS (replace the home cards while a tag is open) -->
   <div id="screen" hidden aria-live="polite"></div>
 
-  <div class="foot" id="foot"><span id="whoami"></span> · <button type="button" id="signOutBtn">Sign out</button></div>
+  <div class="foot" id="foot"><span id="whoami"></span> · <button type="button" id="signOutBtn">Switch company / sign out</button></div>
 </main>
 
 <div id="toast" role="status"></div>
@@ -423,10 +423,44 @@ async function startScan() {
   }
 }
 
+/* ---------- which company a tag belongs to ---------- */
+// A QR can hold just the ID or a link that ends in it: pull out CODE-123.
+function tagIdFrom(raw) {
+  const t = String(raw || '').trim().toUpperCase();
+  const all = t.match(/[A-Z0-9]{2,}-\d{1,6}/g);
+  return all ? all[all.length - 1] : t;
+}
+// Tag IDs start with the company code (BRE1126-001). Returns the other company's code if this
+// phone is signed in to a different one, so the crew can switch instead of seeing "not found".
+function otherCompany(id) {
+  const p = id.split('-')[0], s = App.session;
+  return s && /^[A-Z]{2,}[0-9]{2,}$/.test(p) && p !== s.c ? p : '';
+}
+function wrongCompany(id, other) {
+  const s = App.session;
+  const veil = document.createElement('div');
+  veil.style.cssText = 'position:fixed;inset:0;background:rgba(15,25,20,.6);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px';
+  veil.innerHTML = '<div role="alertdialog" aria-modal="true" style="background:#fff;color:#17241e;border-radius:14px;max-width:400px;width:100%;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+    '<h2 style="margin:0 0 8px;font-size:24px">Tag ' + esc(id) + ' belongs to another company</h2>' +
+    '<p style="margin:0 0 16px;font-size:17px">This phone is signed in to <b>' + esc(s.company) + ' (' + esc(s.c) + ')</b>. Tags starting with <b>' + esc(other) + '</b> are a different company\'s.</p>' +
+    '<button type="button" id="wcSwitch" style="font:inherit;font-weight:700;width:100%;min-height:56px;border:0;border-radius:12px;background:#1c5a43;color:#fff;cursor:pointer">Sign in to ' + esc(other) + '</button>' +
+    '<button type="button" id="wcStay" style="font:inherit;font-weight:700;width:100%;min-height:52px;margin-top:10px;border:2px solid #d3d9d1;border-radius:12px;background:#fff;color:#17241e;cursor:pointer">Stay on ' + esc(s.c) + '</button></div>';
+  document.body.appendChild(veil);
+  veil.querySelector('#wcStay').onclick = () => veil.remove();
+  veil.querySelector('#wcSwitch').onclick = () => switchCompany(other);
+  veil.querySelector('#wcSwitch').focus();
+}
+// Sign out and open the sign-in card for that company. Its own page layout loads after sign-in.
+function switchCompany(code) {
+  try { localStorage.setItem('mt.lastCode', code || ''); } catch (e) {}
+  try { localStorage.removeItem('mt.session'); } catch (e) {}
+  location.href = './' + (code ? '?c=' + encodeURIComponent(code) : '');
+}
+
 /* ---------- tag lookup ---------- */
 
 async function lookup(raw) {
-  const id = String(raw || '').trim().toUpperCase();
+  const id = tagIdFrom(raw);
   if (!id) return;
   $('tagInput').value = id;
   try {
@@ -436,7 +470,8 @@ async function lookup(raw) {
     pickedLocation = ''; pickedMaterial = ''; pickedTo = ''; photoData = ''; step = 1;
     renderPanel();
   } catch (e) {
-    toast(e.message, 'err');
+    const other = otherCompany(id);
+    if (other) wrongCompany(id, other); else toast(e.message, 'err');
   }
 }
 
@@ -793,7 +828,7 @@ $('scanBtn').addEventListener('click', startScan);
 $('manualForm').addEventListener('submit', e => { e.preventDefault(); stopScan(); lookup($('tagInput').value); });
 $('refreshBtn').addEventListener('click', () => { if (current) renderPanel(); loadInventory(); });
 
-$('signOutBtn').addEventListener('click', () => App.signOut());
+$('signOutBtn').addEventListener('click', () => switchCompany(''));
 
 if (!App.configured()) {
   $('inventory').innerHTML = '<p class="muted">Set API_URL at the top of app.js to your Apps Script web app link (ends in /exec).</p>';

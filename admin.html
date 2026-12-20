@@ -276,7 +276,7 @@ function renderList() {
   $('custTable').innerHTML = '<table><thead><tr><th>Code</th><th>Company</th><th>Status</th><th>Crew PIN</th><th>Leader PIN</th><th>Links</th><th>Manage</th></tr></thead><tbody>' +
     customers.map((c, i) => `<tr>
       <td class="mono"><b>${esc(c.code)}</b></td>
-      <td>${esc(c.company)}${c.email ? '<div class="hint">' + esc(c.email) + '</div>' : ''}${c.notes ? '<div class="hint">' + esc(c.notes) + '</div>' : ''}</td>
+      <td>${esc(c.company)}${c.email ? '<div class="hint">' + esc(c.email) + '</div>' : ''}${c.notes ? '<div class="hint">' + esc(c.notes) + '</div>' : ''}${lookSummary(c)}</td>
       <td><span class="badge ${c.status === 'Active' ? '' : 'off'}">${esc(c.status)}</span></td>
       <td class="mono">${esc(c.crewPin)}</td>
       <td class="mono">${esc(c.leaderPin)}</td>
@@ -288,7 +288,7 @@ function renderList() {
       </div></td>
       <td><div class="actions">
         <button type="button" data-act="makeTags" data-i="${i}">Make tags</button>
-        <button type="button" class="secondary" data-act="look" data-i="${i}">Look${lookBadge(c)}</button>
+        <button type="button" class="secondary" data-act="look" data-i="${i}">Custom setup${lookBadge(c)}</button>
         <button type="button" class="secondary" data-act="tags" data-i="${i}">Tags</button>
         <button type="button" class="secondary" data-act="addTags" data-i="${i}">Add tags</button>
         <button type="button" class="secondary" data-act="pins" data-i="${i}">Change PINs</button>
@@ -357,6 +357,23 @@ async function loadLooks() {
   const d = await api({ action: 'adminLookGet' }, 'GET');
   looks = d.looks || {}; lookReqs = d.requests || {};
 }
+// One line under the company name saying what is custom for them, so nothing is a surprise.
+function lookSummary(c) {
+  if (!looks) return '';
+  const L = looks[c.code] || {}, cr = L.crew || {}, d = L.dash || {}, bits = [];
+  if (cr.layout === 'yard') bits.push('Big-button crew page');
+  if (cr.picker === 'cascade') bits.push('Grade → Size → Length picker');
+  if (cr.header || cr.accent || cr.logo || cr.title) bits.push('own colours / branding');
+  if (cr.inventory === false) bits.push('inventory hidden on scanner');
+  if (cr.textSize === 'large') bits.push('large text');
+  if (cr.notice) bits.push('crew notice');
+  if (cr.css || d.css) bits.push('custom CSS');
+  if (d.hide && d.hide.length) bits.push(d.hide.length + ' dashboard section' + (d.hide.length > 1 ? 's' : '') + ' hidden');
+  if (d.header || d.title || d.logo || d.notice || (d.days != null && d.days !== 30)) bits.push('dashboard changes');
+  const open = (lookReqs[c.code] || []).filter(r => !r.done).length;
+  return '<div class="hint" style="margin-top:4px">' + (bits.length ? '<b>Custom:</b> ' + esc(bits.join(' · ')) : 'Standard pages') +
+    (open ? ' · <b style="color:var(--alert)">' + open + ' open request' + (open > 1 ? 's' : '') + '</b>' : '') + '</div>';
+}
 function lookBadge(c) {
   if (!looks) return '';
   const open = (lookReqs[c.code] || []).filter(r => !r.done).length;
@@ -376,8 +393,8 @@ async function openLook(c) {
     }
   }
   lk = { c, look: JSON.parse(JSON.stringify(looks[c.code] || {})), reqs: JSON.parse(JSON.stringify(lookReqs[c.code] || [])), tab: lk && lk.c === c ? lk.tab : 'crew', dirty: false };
-  $('lkTitle').textContent = 'Look · ' + c.company;
-  $('lkSub').textContent = 'Code ' + c.code + '. Blank or default settings use the standard look.';
+  $('lkTitle').textContent = 'Custom setup · ' + c.company;
+  $('lkSub').textContent = 'Code ' + c.code + '. Changes here apply to ' + c.company + ' only. Everyone else keeps the standard pages.';
   $('lkCopy').innerHTML = '<option value="">another customer…</option>' + customers.filter(x => x.code !== c.code)
     .map(x => `<option value="${esc(x.code)}">${esc(x.company)} (${esc(x.code)})${looks[x.code] && Object.keys(looks[x.code]).length ? '' : ', standard'}</option>`).join('');
   fillLook(); showLkTab(lk.tab); setDirty(false);
