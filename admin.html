@@ -55,6 +55,26 @@
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
   .idlist { max-height:340px; overflow:auto; border:1px solid var(--line); border-radius:6px; }
   [hidden] { display:none !important; }
+  .rows-box { border:1px solid var(--line); border-radius:8px; padding:12px 14px 14px; margin:16px 0 0; }
+  .rows-box legend { font-weight:700; padding:0 6px; }
+  .rows-box .hint { margin:8px 0 0; }
+  .loc-grid, .mat-grid { display:grid; gap:8px; align-items:center; }
+  .loc-grid { grid-template-columns: minmax(130px,1.1fr) 130px minmax(180px,2fr) 44px; }
+  .mat-grid { grid-template-columns: minmax(160px,2fr) minmax(110px,1fr) minmax(110px,1fr) 44px; }
+  .rows-head { font-size:13px; font-weight:600; color:var(--muted); margin-bottom:6px; }
+  .rows-head span { padding-left:2px; }
+  .row-item { margin-bottom:8px; }
+  .row-item input, .row-item select { min-height:44px; }
+  .row-del { min-height:44px; width:44px; padding:0; font-size:22px; line-height:1; background:#fff; color:var(--muted); border:2px solid var(--line); }
+  .row-del:hover { color:var(--alert); border-color:var(--alert); }
+  .add-row { margin-top:4px; }
+  @media (max-width:700px) {
+    .rows-head { display:none; }
+    .loc-grid, .mat-grid { grid-template-columns: 1fr 1fr 44px; padding:10px; border:1px solid var(--line); border-radius:8px; }
+    .loc-grid > :nth-child(1), .mat-grid > :nth-child(1) { grid-column: 1 / 3; }
+    .loc-grid > :nth-child(3) { grid-column: 1 / 3; }
+    .row-item > .row-del { grid-column:3; grid-row:1; }
+  }
   #lookDlg { max-width:860px; }
   #lookDlg .in { display:grid; gap:12px; }
   #lookDlg h2 { margin:0; }
@@ -115,12 +135,20 @@
           <div><label for="nCrew">Crew PIN (blank = random)</label><input id="nCrew" inputmode="numeric" class="mono"></div>
           <div><label for="nLeader">Leader PIN (blank = random)</label><input id="nLeader" inputmode="numeric" class="mono"></div>
         </div>
-        <label for="nLocs">Locations, one per line: Name | Type | Address</label>
-        <textarea id="nLocs" placeholder="Reload | Reload | 100 Main St, Town, NY 13600&#10;North Yard | Yard | 25 Mill Rd, Town, NY 13601"></textarea>
-        <p class="hint">Type is Yard, Reload, Shop or Other. Mark the rail reload as Reload so the dashboard can compare rail with direct truck.</p>
-        <label for="nMats">Materials, one per line: Name | Quantity per unit | Usage window (days)</label>
-        <textarea id="nMats" placeholder="2x4 1650 16 | 208 | 45&#10;2x6 2400 12 | 128 | 30"></textarea>
-        <p class="hint">Quantity and window can be left blank and filled in on the sheet later.</p>
+        <fieldset class="rows-box">
+          <legend>Locations</legend>
+          <div class="rows-head loc-grid" aria-hidden="true"><span>Name</span><span>Type</span><span>Address</span><span></span></div>
+          <div id="locRows"></div>
+          <button type="button" class="secondary add-row" id="addLoc">+ Add location</button>
+          <p class="hint">Mark the rail reload as <b>Reload</b> so the dashboard can compare rail with direct truck.</p>
+        </fieldset>
+        <fieldset class="rows-box">
+          <legend>Materials</legend>
+          <div class="rows-head mat-grid" aria-hidden="true"><span>Name</span><span>Quantity per unit</span><span>Usage window (days)</span><span></span></div>
+          <div id="matRows"></div>
+          <button type="button" class="secondary add-row" id="addMat">+ Add material</button>
+          <p class="hint">Quantity and usage window can be left blank and filled in on the sheet later. Press Enter in a row's last box to add another row.</p>
+        </fieldset>
         <label for="nNotes">Notes (only you see these)</label><input id="nNotes">
         <div style="margin-top:14px"><button type="submit" id="nBtn">Create customer</button></div>
       </form>
@@ -613,17 +641,79 @@ async function submitForm(btn, label, body) {
   } finally { btn.disabled = false; btn.textContent = label; }
 }
 
+/* ---------- location and material rows (+ Add, × remove) ---------- */
+const LOC_TYPES = ['Yard', 'Reload', 'Shop', 'Other'];
+function addLocRow(v = {}, focus) {
+  const r = document.createElement('div');
+  r.className = 'row-item loc-grid';
+  r.innerHTML = `<input aria-label="Location name" data-f="name" placeholder="e.g. North Yard">
+    <select aria-label="Location type" data-f="type">${LOC_TYPES.map(t => `<option>${t}</option>`).join('')}</select>
+    <input aria-label="Address" data-f="address" placeholder="Street, town, state, ZIP">
+    <button type="button" class="row-del" aria-label="Remove this location" title="Remove">×</button>`;
+  r.querySelector('[data-f=name]').value = v.name || '';
+  r.querySelector('[data-f=type]').value = LOC_TYPES.includes(v.type) ? v.type : 'Yard';
+  r.querySelector('[data-f=address]').value = v.address || '';
+  $('locRows').appendChild(r);
+  if (focus) r.querySelector('input').focus();
+}
+function addMatRow(v = {}, focus) {
+  const r = document.createElement('div');
+  r.className = 'row-item mat-grid';
+  r.innerHTML = `<input aria-label="Material name" data-f="name" placeholder="e.g. 2x4 1650 16">
+    <input aria-label="Quantity per unit" data-f="qty" type="number" min="0" inputmode="numeric" placeholder="e.g. 208">
+    <input aria-label="Usage window in days" data-f="win" type="number" min="0" inputmode="numeric" placeholder="e.g. 45">
+    <button type="button" class="row-del" aria-label="Remove this material" title="Remove">×</button>`;
+  ['name', 'qty', 'win'].forEach(f => { r.querySelector(`[data-f=${f}]`).value = v[f] ?? ''; });
+  $('matRows').appendChild(r);
+  if (focus) r.querySelector('input').focus();
+}
+function resetRows() {
+  $('locRows').innerHTML = ''; $('matRows').innerHTML = '';
+  addLocRow({ type: 'Reload' }); addLocRow({ type: 'Yard' });
+  addMatRow();
+}
+function readRows(box, fields) {
+  return [...$(box).children].map(r => Object.fromEntries(fields.map(f => [f, r.querySelector(`[data-f=${f}]`).value.trim()])));
+}
+$('addLoc').onclick = () => addLocRow({}, true);
+$('addMat').onclick = () => addMatRow({}, true);
+['locRows', 'matRows'].forEach(box => {
+  $(box).addEventListener('click', e => {
+    const del = e.target.closest('.row-del'); if (!del) return;
+    const row = del.closest('.row-item');
+    if ($(box).children.length === 1) { row.querySelectorAll('input').forEach(i => { i.value = ''; }); return; }   // keep one empty row
+    row.remove();
+  });
+  // Enter in a row's last box adds a new row instead of submitting the form
+  $(box).addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const row = e.target.closest('.row-item'), inputs = [...row.querySelectorAll('input')];
+    if (e.target !== inputs[inputs.length - 1]) { inputs[inputs.indexOf(e.target) + 1].focus(); return; }
+    if (row === $(box).lastElementChild) (box === 'locRows' ? addLocRow : addMatRow)({}, true);
+    else row.nextElementSibling.querySelector('input').focus();
+  });
+});
+resetRows();
+
 $('newForm').onsubmit = async e => {
   e.preventDefault();
-  const locations = lines('nLocs').map(p => ({ name: p[0], type: p[1] || 'Yard', address: p[2] || '' }));
-  if (!locations.length) { $('formErr').textContent = 'Add at least one location.'; $('formErr').hidden = false; return; }
-  const materials = lines('nMats').map(p => ({ name: p[0], qty: p[1] || '', win: p[2] || '' }));
+  const fail = m => { $('formErr').textContent = m; $('formErr').hidden = false; };
+  const locRows = readRows('locRows', ['name', 'type', 'address']).filter(r => r.name || r.address);
+  if (locRows.some(r => !r.name)) return fail('A location has an address but no name. Add the name or remove that row.');
+  const locations = locRows.map(r => ({ name: r.name, type: r.type || 'Yard', address: r.address }));
+  if (!locations.length) return fail('Add at least one location.');
+  const matRows = readRows('matRows', ['name', 'qty', 'win']).filter(r => r.name || r.qty || r.win);
+  if (matRows.some(r => !r.name)) return fail('A material row has numbers but no name. Add the name or remove that row.');
+  const dupe = (list, what) => { const seen = new Set(); for (const r of list) { const k = r.name.toLowerCase(); if (seen.has(k)) return fail(`"${r.name}" is listed twice under ${what}.`) || true; seen.add(k); } return false; };
+  if (dupe(locations, 'Locations') || dupe(matRows, 'Materials')) return;
+  const materials = matRows.map(r => ({ name: r.name, qty: r.qty, win: r.win }));
   const ok = await submitForm($('nBtn'), 'Create customer', {
     action: 'adminCreate', company: $('nCompany').value, start: $('nStart').value, code: $('nCode').value,
     tagCount: Number($('nTags').value), email: $('nEmail').value, timeZone: $('nTz').value,
     crewPin: $('nCrew').value, leaderPin: $('nLeader').value, notes: $('nNotes').value, locations, materials
   });
-  if (ok) { $('newForm').reset(); codeTouched = false; $('nStart').value = mmyy(); $('nTags').value = 50; $('nTz').value = Intl.DateTimeFormat().resolvedOptions().timeZone; }
+  if (ok) { $('newForm').reset(); resetRows(); codeTouched = false; $('nStart').value = mmyy(); $('nTags').value = 50; $('nTz').value = Intl.DateTimeFormat().resolvedOptions().timeZone; }
 };
 
 $('regForm').onsubmit = async e => {
