@@ -63,7 +63,11 @@
       flash(typeof okMsg === 'function' ? okMsg(d) : okMsg);
       if (after) await after(d);
       return d;
-    } catch (e) { flash(e.message, 'err'); }
+    } catch (e) {
+      // An older Supervisor.gs saves one material at a time and doesn't understand a batch.
+      const old = body && body.batch && /enter the material name/i.test(e.message);
+      flash(old ? 'Nothing was saved: the backend is older than this page. In Apps Script, update Supervisor.gs (and Code.gs) from the Dec 20 update, then Deploy → Manage deployments → New version.' : e.message, 'err');
+    }
     finally { busy = false; if (btn) { btn.disabled = false; btn.textContent = label; } }
   }
   async function reloadAll(alsoDashboard) {
