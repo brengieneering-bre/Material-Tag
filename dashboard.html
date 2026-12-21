@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Material Dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="app.js"></script>
@@ -113,6 +114,86 @@
   .mg-levels label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
   .mg-levels .mg-num{width:80px}
   @media (max-width:820px){.mg-cols{grid-template-columns:1fr}}
+  .mg-mtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .mg-mtools .grow{flex:1}
+  .mg-note{background:var(--soon-soft);border:1px solid #f1d4a6;color:#6b3b00;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:13px}
+  .mg-panel{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#fafafa}
+  .mg-panel .hint{margin:4px 0 8px}
+  .mg-row{display:flex;gap:8px;margin-top:10px}
+  .mg-preview{font-size:13px;margin-top:8px;color:var(--ink);line-height:1.5}
+  .mg-bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 18px}
+  .mg-lab{font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+  .mg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .mg-chip{padding:5px 10px;border-radius:999px;font-weight:600;font-size:13px}
+  .mg-chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+  .mg-group{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+  .mg-group>summary{cursor:pointer;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;list-style:none}
+  .mg-group>summary::-webkit-details-marker{display:none}
+  .mg-group>summary::before{content:'▸';color:var(--muted);width:10px}
+  .mg-group[open]>summary::before{content:'▾'}
+  .mg-gt{font-weight:700;font-size:15px}
+  .mg-gm{color:var(--muted);font-size:13px}
+  .mg-gfill{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 14px;background:#fafafa;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
+  .mg-gfill label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .mg-gfill .mg-num{width:90px}
+  .mg-group .mg-table{margin:0}
+  .mg-group .mg-table th:first-child,.mg-group .mg-table td:first-child{padding-left:14px;width:70px}
+  .mg-len{font-weight:700;font-size:15px}
+  tr.mg-dirty td{background:#fff8e6}
+  .mg-savebar{position:sticky;bottom:12px;z-index:6;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);font-weight:600}
+  .mg-savebar .grow{flex:1}
+
+  /* ===== Inventory view ===== */
+  .inv-sum{font-size:15px;color:var(--muted);margin:2px 0 14px}
+  .inv-sum b{color:var(--ink);font-size:17px}
+  .inv-sum .warn{color:var(--over)}
+  .locgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+  .loct{text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;gap:2px}
+  .loct b{font-size:28px;font-weight:650;line-height:1.05}
+  .loct span{color:var(--muted);font-size:13px}
+  .loct .ty{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .loct.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:var(--red-soft)}
+  .invtools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+  .invtools input[type=text]{flex:1;min-width:200px;padding:9px 12px}
+  .invtools label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+  table.inv th,table.inv td{white-space:nowrap}
+  table.inv tbody tr{cursor:pointer}
+  table.inv tbody tr:hover td{background:#fafafa}
+  table.inv tbody tr.sel td{background:var(--red-soft)}
+  table.inv td.z{color:#c6c6cc}
+  table.inv .col-on{background:var(--red-soft)}
+  table.inv td:first-child,table.inv th:first-child{position:sticky;left:0;background:#fff;z-index:1}
+  table.inv tbody tr:hover td:first-child{background:#fafafa}
+  table.inv tbody tr.sel td:first-child{background:var(--red-soft)}
+  table.inv .tot{font-weight:650}
+  table.inv tfoot td{font-weight:650;border-top:2px solid var(--ink);border-bottom:0}
+  .rowgo{color:var(--muted);font-size:12px}
+  .flowsum{margin:0 0 10px;font-size:14.5px}
+  .flowbox{position:relative;height:300px}
+  /* material detail panel */
+  #mdVeil{position:fixed;inset:0;background:rgba(20,20,25,.28);z-index:39}
+  #md{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:#fff;z-index:40;overflow-y:auto;box-shadow:-10px 0 30px rgba(0,0,0,.18);padding:0 0 30px}
+  #md .mdh{position:sticky;top:0;background:var(--red);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;z-index:2}
+  #md .mdh h2{margin:0;font-size:20px;flex:1}
+  #md .mdh button{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff;font-size:20px;line-height:1;padding:4px 11px}
+  #md{overflow-x:hidden}
+  #md .mdb{padding:16px 18px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+  #md .mdb>*{min-width:0}
+  #md h3{margin:0 0 8px;font-size:14px}
+  .mfacts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .mfacts div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .mfacts b{display:block;font-size:20px;font-weight:650}
+  .mfacts span{font-size:12px;color:var(--muted)}
+  .mchips{display:flex;flex-wrap:wrap;gap:6px}
+  .mchip{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-weight:600;font-size:13px}
+  .mchip i{font-style:normal;color:var(--muted);font-weight:500;margin-left:4px}
+  .usenext{border-left:4px solid var(--ok);background:var(--ok-soft);border-radius:6px;padding:10px 12px}
+  .usenext.over{border-color:var(--over);background:var(--over-soft)}
+  .mflow{position:relative;height:190px}
+  .mact{list-style:none;margin:0;padding:0}
+  .mact li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .mact li span:first-child{color:var(--muted);min-width:110px}
+  @media (max-width:600px){ .flowbox{height:240px} }
 </style>
 </head>
 <body>
@@ -132,11 +213,34 @@
   <div id="err" class="banner err hidden"></div>
 
   <nav class="seg view-tabs" id="viewTabs" aria-label="Pages">
-    <button type="button" data-v="dash" class="on">Dashboard</button>
-    <button type="button" data-v="manage">Manage materials, locations &amp; messages</button>
+    <button type="button" data-v="inv" class="on">Inventory</button>
+    <button type="button" data-v="dash">Freight &amp; reports</button>
+    <button type="button" data-v="manage">Manage</button>
   </nav>
 
-  <div id="viewDash">
+  <div id="viewInv">
+    <p class="inv-sum" id="invSum"></p>
+    <div class="locgrid" id="invLocs"></div>
+    <section class="card">
+      <h2>Current inventory</h2>
+      <div class="invtools">
+        <input type="text" id="invQ" placeholder="Find a material" aria-label="Find a material">
+        <label><input type="checkbox" id="invAll"> Show materials with none in stock</label>
+      </div>
+      <div class="scroll" id="invTable"></div>
+      <p class="note">Tap a material to see where each unit is, which to use next, and its history.</p>
+    </section>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2>Inventory flow</h2>
+        <span class="seg" id="flowRange"><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button></span>
+      </div>
+      <p class="flowsum" id="flowSum"></p>
+      <div class="flowbox"><canvas id="cInvFlow"></canvas></div>
+    </section>
+  </div>
+
+  <div id="viewDash" hidden>
   <section class="kpis" id="kpis" data-sec="kpis"></section>
 
   <section class="card" data-sec="fifo">
@@ -241,6 +345,12 @@
     </div>
   </div>
 </main>
+
+<div id="mdVeil" hidden></div>
+<aside id="md" hidden role="dialog" aria-modal="true" aria-labelledby="mdTitle">
+  <div class="mdh"><h2 id="mdTitle"></h2><button type="button" id="mdClose" aria-label="Close">×</button></div>
+  <div class="mdb" id="mdBody"></div>
+</aside>
 
 <script>
 /* ===== Settings ===== */
@@ -480,6 +590,7 @@ function kindOf(action) {
 function renderAll() {
   $('title').textContent = (DATA.company ? DATA.company + ' · ' : '') + LOOK.title;
   $('sub').textContent = 'Updated ' + fmtTime(DATA.generated ? Date.parse(DATA.generated) : Date.now());
+  renderInv();
   renderKpis();
   renderFifo();
   fillMaterialSelect();
@@ -1010,6 +1121,175 @@ function renderActivity(from, toEnd) {
     '</tbody></table>' + (list.length > shown.length ? `<div class="note">Showing the newest ${shown.length} of ${list.length}.</div>` : '');
 }
 
+
+/* ===== Inventory view: where every unit is, how stock flows, and one material up close ===== */
+const inv = { loc: '', q: '', all: false, days: null, userDays: false, mat: '' };
+const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+const unitsWord = n => n === 1 ? 'unit' : 'units';
+const placeType = name => { const p = placesOf().find(x => same(x.name, name)); return p ? (p.type || '') : ''; };
+
+function invLocations() {
+  const names = [];
+  const add = n => { if (n && !names.some(x => same(x, n))) names.push(n); };
+  placesOf().filter(p => p.active !== false).forEach(p => add(p.name));
+  (DATA.locations || []).forEach(l => add(typeof l === 'string' ? l : l && l.name));
+  M.units.forEach(u => add(u.location));     // a removed location that still holds stock
+  return names;
+}
+function invByMaterial() {
+  const by = {};
+  const row = m => by[m] || (by[m] = { name: m, n: 0, c: {}, past: 0 });
+  M.units.forEach(u => {
+    const r = row(u.material || '(no material)');
+    r.n++; const k = String(u.location || '').toLowerCase(); r.c[k] = (r.c[k] || 0) + 1;
+    if (u.level === 'over') r.past++;
+  });
+  if (inv.all) (DATA.materials || []).forEach(m => row(m.name.trim()));
+  return Object.values(by).sort((a, b) => natural(a.name, b.name));
+}
+
+function renderInv() {
+  if (!M) return;
+  if (!inv.userDays) inv.days = Number(LOOK.days) || 30;
+  if (![7, 30, 90, 365].includes(inv.days)) inv.days = inv.days > 90 || inv.days === 0 ? 365 : 30;
+  const locs = invLocations(), units = M.units;
+  const past = units.filter(u => u.level === 'over').length;
+  $('invSum').innerHTML = `<b>${units.length}</b> ${unitsWord(units.length)} in stock at <b>${locs.length}</b> location${locs.length === 1 ? '' : 's'}` +
+    (past ? ` · <b class="warn">${past}</b> past ${past === 1 ? 'its' : 'their'} usage window` : '');
+
+  const at = l => units.filter(u => same(u.location, l)).length;
+  $('invLocs').innerHTML = `<button type="button" class="loct ${inv.loc ? '' : 'on'}" data-loc=""><span class="ty">All locations</span><b>${units.length}</b><span>${unitsWord(units.length)}</span></button>` +
+    locs.map(l => `<button type="button" class="loct ${same(inv.loc, l) ? 'on' : ''}" data-loc="${esc(l)}"><span class="ty">${esc(/reload/i.test(placeType(l)) ? 'Rail reload' : placeType(l) || 'Location')}</span><b>${at(l)}</b><span>${esc(l)}</span></button>`).join('');
+
+  const q = inv.q.trim().toLowerCase();
+  const rows = invByMaterial().filter(r => (!q || r.name.toLowerCase().includes(q)) && (!inv.loc || r.c[inv.loc.toLowerCase()] || inv.all));
+  const cols = locs;
+  const on = l => same(inv.loc, l) ? ' col-on' : '';
+  if (!rows.length) {
+    $('invTable').innerHTML = `<div class="empty">${units.length ? 'No materials match.' : 'Nothing is in stock right now.'}</div>`;
+  } else {
+    const tot = l => rows.reduce((a, r) => a + (r.c[l.toLowerCase()] || 0), 0);
+    $('invTable').innerHTML = `<table class="inv"><thead><tr><th>Material</th>${cols.map(l => `<th class="num${on(l)}">${esc(l)}</th>`).join('')}<th class="num">Total</th><th></th></tr></thead><tbody>` +
+      rows.map(r => `<tr data-mat="${esc(r.name)}" class="${same(inv.mat, r.name) ? 'sel' : ''}" tabindex="0">
+        <td><b>${esc(r.name)}</b></td>
+        ${cols.map(l => { const n = r.c[l.toLowerCase()] || 0; return `<td class="num${n ? '' : ' z'}${on(l)}">${n}</td>`; }).join('')}
+        <td class="num tot">${r.n}</td>
+        <td>${r.past ? `<span class="pill over">${r.past} past window</span>` : '<span class="rowgo">›</span>'}</td></tr>`).join('') +
+      `</tbody><tfoot><tr><td>Total</td>${cols.map(l => `<td class="num${on(l)}">${tot(l)}</td>`).join('')}<td class="num">${rows.reduce((a, r) => a + r.n, 0)}</td><td></td></tr></tfoot></table>`;
+  }
+  document.querySelectorAll('#flowRange button').forEach(b => b.classList.toggle('on', Number(b.dataset.d) === inv.days));
+  renderInvFlow();
+  if (inv.mat && !$('md').hidden) openMaterial(inv.mat, true);
+}
+
+// Received, used and on hand for each day (short periods), week or month, optionally for one material.
+function flowSeries(days, mat) {
+  const end = dayStart(M.now), from = addDays(end, -(days - 1));
+  const step = days <= 31 ? 1 : days <= 120 ? 7 : 30;
+  const buckets = [];
+  for (let d = from; d <= end; d = addDays(d, step)) buckets.push({ d, end: Math.min(addDays(d, step), addDays(end, 1)), inn: 0, out: 0, hand: 0 });
+  const match = m => !mat || same(m, mat);
+  const live = new Map();
+  const handNow = () => { let n = 0; live.forEach(m => { if (match(m)) n++; }); return n; };
+  let i = 0, start = 0;
+  const ev = M.ev;
+  while (i < ev.length && ev[i].t < from) { step1(ev[i++]); }
+  start = handNow();
+  buckets.forEach(b => {
+    while (i < ev.length && ev[i].t < b.end) {
+      const e = ev[i++];
+      if (e.kind === 'in' && match(e.material)) b.inn++;
+      if (e.kind === 'out' && match(e.material || live.get(e.tag))) b.out++;
+      step1(e);
+    }
+    b.hand = handNow();
+  });
+  function step1(e) { if (e.kind === 'in') live.set(e.tag, e.material); else if (e.kind === 'out') live.delete(e.tag); }
+  const sum = k => buckets.reduce((a, b) => a + b[k], 0);
+  // The Log can miss a unit typed straight into the sheet, so line the on-hand count up with what is in stock now.
+  const nowCount = M.units.filter(u => match(u.material)).length;
+  const shift = buckets.length ? nowCount - buckets[buckets.length - 1].hand : 0;
+  if (shift) { buckets.forEach(b => { b.hand = Math.max(0, b.hand + shift); }); start = Math.max(0, start + shift); }
+  return { from, end, step, buckets, start, finish: buckets.length ? buckets[buckets.length - 1].hand : start, inn: sum('inn'), out: sum('out') };
+}
+function flowText(f, days) {
+  const ch = f.finish - f.start;
+  return `Last ${days === 365 ? 'year' : days + ' days'}: <b>${f.inn}</b> received, <b>${f.out}</b> used. ` +
+    `On hand went from ${f.start} to ${f.finish} (${ch > 0 ? '+' : ''}${ch}).`;
+}
+function flowChart(canvas, f, small) {
+  const lab = b => f.step === 1 ? fmtShort(b.d) : f.step === 7 ? 'Wk of ' + fmtShort(b.d) : new Date(b.d).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+  return new SayChart(canvas, {
+    type: 'bar',
+    data: { labels: f.buckets.map(lab), datasets: [
+      { type: 'line', label: 'On hand', data: f.buckets.map(b => b.hand), borderColor: '#3f3f46', backgroundColor: '#3f3f46', yAxisID: 'y1', pointRadius: 0, borderWidth: 2, stepped: true, order: 0 },
+      { label: 'Received', data: f.buckets.map(b => b.inn), backgroundColor: '#2563a8', order: 1 },
+      { label: 'Used', data: f.buckets.map(b => b.out), backgroundColor: '#c2410c', order: 1 } ] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: !small, text: 'Received / used' } },
+                y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: !small, text: 'On hand' } },
+                x: { ticks: { maxTicksLimit: small ? 5 : 8 } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+  });
+}
+function renderInvFlow() {
+  const f = flowSeries(inv.days);
+  $('flowSum').innerHTML = flowText(f, inv.days) + ' <span class="est">All materials.</span>';
+  if (typeof Chart === 'undefined') { $('cInvFlow').parentNode.innerHTML = '<div class="empty">Chart library did not load.</div>'; return; }
+  if (charts.invFlow) charts.invFlow.destroy();
+  charts.invFlow = flowChart($('cInvFlow'), f, false);
+}
+
+// Detail panel for one material
+function openMaterial(name, keep) {
+  inv.mat = name;
+  document.querySelectorAll('#invTable tr[data-mat]').forEach(tr => tr.classList.toggle('sel', same(tr.dataset.mat, name)));
+  const info = M.info(name);
+  const list = M.units.filter(u => same(u.material, name)).sort((a, b) => (a.received ?? Infinity) - (b.received ?? Infinity));
+  const next = list[0];
+  const byLoc = {};
+  list.forEach(u => { byLoc[u.location] = (byLoc[u.location] || 0) + 1; });
+  const win = info.usageDays > 0 ? info.usageDays : null;
+  const f = flowSeries(inv.days, name);
+  const evs = M.ev.filter(e => same(e.material, name) && e.kind !== 'other' && e.kind !== 'flag').slice(-8).reverse();
+  const what = { in: 'Received', move: 'Moved', out: 'Used' };
+  $('mdTitle').textContent = name;
+  $('mdBody').innerHTML = `
+    <div class="mfacts">
+      <div><b>${list.length}</b><span>In stock</span></div>
+      <div><b>${next && next.age != null ? days(next.age * DAY) + ' d' : '—'}</b><span>Oldest unit</span></div>
+      <div><b>${info.qtyPerUnit || '—'}</b><span>Pieces per unit</span></div>
+      <div><b>${win ? win + ' d' : '—'}</b><span>Usage window</span></div>
+    </div>
+    <div><h3>Where it is</h3>${list.length ? `<div class="mchips">${Object.keys(byLoc).sort(natural).map(l => `<span class="mchip">${esc(l)}<i>${byLoc[l]}</i></span>`).join('')}</div>` : '<div class="empty">None in stock.</div>'}</div>
+    ${next ? `<div class="usenext ${next.level === 'over' ? 'over' : ''}"><b>Use next: <span class="tag">${esc(next.tag)}</span></b> at ${esc(next.location)}
+      <div class="est" style="font-size:13px">In stock ${next.age == null ? '' : days(next.age * DAY) + ' days'}${win ? ` of a ${win}-day window` : ''}${next.level === 'over' ? ', past its window' : ''}.</div></div>` : ''}
+    <div><h3>Flow, last ${inv.days === 365 ? 'year' : inv.days + ' days'}</h3><p class="flowsum" style="font-size:13.5px">${flowText(f, inv.days)}</p><div class="mflow"><canvas id="cMatFlow"></canvas></div></div>
+    ${list.length ? `<div><h3>Units in stock, oldest first</h3><div class="scroll"><table><thead><tr><th>Tag</th><th>Location</th><th>Received</th><th class="num">Age</th><th>Status</th></tr></thead><tbody>
+      ${list.map(u => `<tr><td><span class="tag">${esc(u.tag)}</span></td><td>${esc(u.location)}</td><td>${fmtDate(u.received)}</td><td class="num">${u.age == null ? '—' : days(u.age * DAY) + ' d'}</td><td><span class="pill ${u.level}">${LEVEL_TEXT[u.level]}</span></td></tr>`).join('')}
+      </tbody></table></div></div>` : ''}
+    <div><h3>Recent activity</h3>${evs.length ? `<ul class="mact">${evs.map(e => `<li><span>${fmtTime(e.t)}</span><span><b>${what[e.kind]}</b> <span class="tag">${esc(e.tag)}</span> ${e.kind === 'move' ? esc(e.from) + ' → ' + esc(e.to) : e.kind === 'in' ? 'at ' + esc(e.to) : 'from ' + esc(e.from)}</span></li>`).join('')}</ul>` : '<div class="empty">No activity yet.</div>'}</div>`;
+  if (charts.matFlow) charts.matFlow.destroy();
+  if (typeof Chart !== 'undefined') charts.matFlow = flowChart($('cMatFlow'), f, true);
+  if (!keep) { $('md').hidden = false; $('mdVeil').hidden = false; $('mdClose').focus(); }
+}
+function closeMaterial() {
+  $('md').hidden = true; $('mdVeil').hidden = true;
+  const back = document.querySelector(`#invTable tr[data-mat="${CSS.escape(inv.mat)}"]`);
+  inv.mat = '';
+  document.querySelectorAll('#invTable tr.sel').forEach(tr => tr.classList.remove('sel'));
+  if (back) back.focus();
+}
+$('invLocs').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (!b) return; inv.loc = same(inv.loc, b.dataset.loc) ? '' : b.dataset.loc; renderInv(); });
+$('invQ').addEventListener('input', e => { inv.q = e.target.value; renderInv(); });
+$('invAll').addEventListener('change', e => { inv.all = e.target.checked; renderInv(); });
+$('invTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-mat]'); if (tr) openMaterial(tr.dataset.mat); });
+$('invTable').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-mat]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMaterial(tr.dataset.mat); } });
+document.querySelectorAll('#flowRange button').forEach(b => b.onclick = () => { inv.days = Number(b.dataset.d); inv.userDays = true; renderInv(); });
+$('mdClose').onclick = closeMaterial;
+$('mdVeil').onclick = closeMaterial;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('md').hidden) closeMaterial(); });
+
 /* ===== Controls ===== */
 $('mat').onchange = () => { view.material = $('mat').value; store.set('dash.material', view.material); renderPeriod(); };
 document.querySelectorAll('#ranges button').forEach(b => b.onclick = () => setRange(Number(b.dataset.d)));
@@ -1160,7 +1440,7 @@ function sayDeep(v, seen = new WeakSet()) {
 }
 class SayChart extends Chart { constructor(el, cfg) { super(el, sayDeep(cfg)); } }
 
-/* ===== This company's look (admin.html → Look → Dashboard) ===== */
+/* ===== This company's look (admin.html → Custom setup → Dashboard) ===== */
 let LOOK = Look.merged('dash', null);
 let lookDaysSet = false;
 function useLook(L) {

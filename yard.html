@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Material Tag</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#123f2f">
@@ -14,7 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <style>
   :root {
-    /* --pine and --pine-dark are this company's colours (admin.html → Look) */
+    /* --pine and --pine-dark are this company's colours (admin.html → Custom setup) */
     --pine: #1c5a43;
     --pine-dark: #123f2f;
     --bg: #e9ece7;
@@ -298,7 +299,7 @@ let pickedMaterial = '';
 let photoData = '';
 let step = 1;            // assign flow: 1 material, 2 location, 3 photo
 let lastInv = null;
-let LOOK = Look.merged('crew', null);   // this company's look, set from admin.html → Look
+let LOOK = Look.merged('crew', null);   // this company's look, set from admin.html → Custom setup
 const OUT_OPTIONS = ['Open']; // choices that take a unit out of inventory
 let toastTimer;
 
@@ -545,7 +546,7 @@ function renderLocationStep(tag) {
 // Kept for anything that still calls it: checks the picks and goes to the photo step
 function doAssign() { if (step === 1) return materialNext(); step = 3; renderPanel(); }
 
-/* Which material picker this company uses (admin.html → Look → Crew page → Material picker). */
+/* Which material picker this company uses (admin.html → Custom setup → Crew page → Material picker). */
 const cascadeOn = () => LOOK.picker === 'cascade';
 function matBlock() {
   const combo = ph =>

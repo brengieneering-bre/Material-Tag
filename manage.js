@@ -67,8 +67,10 @@
     finally { busy = false; if (btn) { btn.disabled = false; btn.textContent = label; } }
   }
   async function reloadAll(alsoDashboard) {
+    const open = [...document.querySelectorAll('#mtGroups .mg-group[open]')].map(g => g.dataset.g);
     S = await fetchAll();
     render();
+    open.forEach(k => { const g = document.querySelector(`#mtGroups .mg-group[data-g="${CSS.escape(k)}"]`); if (g) g.open = true; });
     if (alsoDashboard && typeof load === 'function' && !DEMO_MODE) load();
   }
 
@@ -77,21 +79,146 @@
     renderMaterials(); renderLocations(); renderTrucking(); renderShipForm(); renderShipments(); renderMessages();
   }
 
-  // Materials
-  function renderMaterials() {
-    const rows = S.materials.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    $('mgMats').innerHTML = `<table class="mg-table"><thead><tr><th>Material</th><th class="num">Pieces per unit</th><th class="num">Usage window (days)</th><th class="num">In stock</th><th></th></tr></thead><tbody>` +
-      rows.map(m => `<tr data-name="${esc(m.name)}">
-        <td><input class="mg-in" data-f="name" value="${esc(m.name)}" aria-label="Material name"></td>
-        <td class="num"><input class="mg-in mg-num" data-f="qty" type="number" min="0" value="${m.qtyPerUnit ?? ''}" aria-label="Pieces per unit"></td>
-        <td class="num"><input class="mg-in mg-num" data-f="win" type="number" min="0" value="${m.usageDays ?? ''}" aria-label="Usage window in days"></td>
-        <td class="num">${m.inStock || 0}</td>
-        <td class="mg-act"><button type="button" class="primary" data-do="save" hidden>Save</button><button type="button" data-do="remove" ${m.inStock ? `title="${m.inStock} in stock. Use them or mark them Open first."` : ''}>Remove</button></td></tr>`).join('') +
-      `<tr class="mg-add"><td><input class="mg-in" id="nmName" placeholder="New material, e.g. 2x4 1650 16"></td>
-        <td class="num"><input class="mg-in mg-num" id="nmQty" type="number" min="0" placeholder="e.g. 208"></td>
-        <td class="num"><input class="mg-in mg-num" id="nmWin" type="number" min="0" placeholder="e.g. 45"></td><td></td>
-        <td class="mg-act"><button type="button" class="primary" id="nmAdd">+ Add material</button></td></tr></tbody></table>`;
+  // Materials: grouped by size + grade, fill a group at once, one Save for every change, add several / paste
+  const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+  const sizeKey = z => { const m = String(z).match(/^(\d+)x(\d+)$/i); return m ? (+m[1]) * 1000 + (+m[2]) : 1e9; };
+  const gradeName = g => /^\d{4}$/.test(g) ? g + ' MSR' : g;
+  const lumberish = () => !(typeof TERMS !== 'undefined' && TERMS && TERMS.lumber === false);
+  function groupsOf(list) {
+    const by = {};
+    list.forEach(m => {
+      const key = m.size && m.grade ? m.size + '|' + m.grade : 'other';
+      (by[key] = by[key] || { key, size: m.size, grade: m.grade, items: [] }).items.push(m);
+    });
+    return Object.values(by).sort((a, b) => (a.key === 'other') - (b.key === 'other') || sizeKey(a.size) - sizeKey(b.size) || natural(a.grade, b.grade))
+      .map(g => (g.items.sort((x, y) => natural(x.length || x.name, y.length || y.name)), g));
   }
+  function renderMaterials() {
+    const mats = S.materials;
+    const noQty = mats.filter(m => m.qtyPerUnit == null).length, noWin = mats.filter(m => m.usageDays == null).length;
+    const groups = groupsOf(mats);
+    const openAll = groups.length <= 4;
+    const cell = (m, f, v, ph) => `<input class="mg-in mg-num" type="number" min="0" data-f="${f}" data-orig="${v ?? ''}" value="${v ?? ''}" placeholder="${ph}" aria-label="${f === 'qty' ? 'Pieces per unit' : 'Usage window'} for ${esc(m.name)}">`;
+    const gHtml = g => {
+      const stock = g.items.reduce((a, m) => a + (m.inStock || 0), 0);
+      const missing = g.items.filter(m => m.qtyPerUnit == null || m.usageDays == null).length;
+      const title = g.key === 'other' ? 'Other materials' : `${esc(g.size)} · ${esc(gradeName(g.grade))}`;
+      return `<details class="mg-group" data-g="${esc(g.key)}" ${openAll ? 'open' : ''}>
+        <summary><span class="mg-gt">${title}</span><span class="mg-gm">${g.items.length} ${g.key === 'other' ? 'item' : 'length'}${g.items.length === 1 ? '' : 's'} · ${stock} in stock</span>${missing ? `<span class="pill soon">${missing === g.items.length ? 'numbers missing' : missing + ' missing numbers'}</span>` : ''}</summary>
+        <div class="mg-gfill"><span>Fill all ${g.items.length}:</span>
+          <label>pieces per unit <input class="mg-in mg-num" type="number" min="0" data-gfill="qty" placeholder="e.g. 128"></label>
+          <label>usage window <input class="mg-in mg-num" type="number" min="0" data-gfill="win" placeholder="days"></label>
+          <button type="button" data-do="fill">Fill</button><span class="hint" style="margin:0">then Save changes</span></div>
+        <table class="mg-table"><thead><tr><th>${g.key === 'other' ? 'Material' : 'Length'}</th><th>Name</th><th class="num">Pieces per unit</th><th class="num">Usage window (days)</th><th class="num">In stock</th><th></th></tr></thead><tbody>` +
+        g.items.map(m => `<tr data-name="${esc(m.name)}" data-search="${esc(m.name.toLowerCase())}">
+          <td class="mg-len">${g.key === 'other' ? '' : esc(m.length) + (/^\d+(\.\d+)?$/.test(m.length) ? "'" : '')}</td>
+          <td><input class="mg-in" data-f="name" data-orig="${esc(m.name)}" value="${esc(m.name)}" aria-label="Material name"></td>
+          <td class="num">${cell(m, 'qty', m.qtyPerUnit, 'pieces')}</td>
+          <td class="num">${cell(m, 'win', m.usageDays, 'days')}</td>
+          <td class="num">${m.inStock || 0}</td>
+          <td class="mg-act"><button type="button" data-do="remove" ${m.inStock ? `title="${m.inStock} in stock. Use them or mark them Open first."` : ''}>Remove</button></td></tr>`).join('') +
+        `</tbody></table></details>`;
+    };
+    $('mgMats').innerHTML = `
+      <div class="mg-mtools">
+        <input class="mg-in" id="mtSearch" placeholder="Find a material…" aria-label="Find a material" style="max-width:260px">
+        <span class="grow"></span>
+        ${lumberish() ? '<button type="button" class="primary" data-open="mtBuilder">+ Add several at once</button>' : ''}
+        <button type="button" data-open="mtPaste">Paste from a spreadsheet</button>
+        <button type="button" data-open="mtOne">+ Add one</button>
+        ${groups.length > 1 ? '<button type="button" id="mtExpand">Open all</button>' : ''}
+      </div>
+      ${noQty || noWin ? `<div class="mg-note">${noQty ? `<b>${noQty}</b> of ${mats.length} have no pieces per unit` : ''}${noQty && noWin ? ' and ' : ''}${noWin ? `<b>${noWin}</b> have no usage window` : ''}. The dashboard uses the usage window to flag old stock to use first. Use <b>Fill all</b> on a group to set a whole size at once.</div>` : ''}
+      <div class="mg-panel" id="mtBuilder" hidden></div>
+      <div class="mg-panel" id="mtPaste" hidden>
+        <b>Paste from a spreadsheet</b>
+        <p class="hint">Copy rows from Excel or Google Sheets and paste them here: <b>name</b>, then optionally <b>pieces per unit</b> and <b>usage window</b>, one material per line. Names already on the list get the new numbers; new names are added.</p>
+        <textarea class="mg-in" id="mtPasteText" rows="6" placeholder="2x6 2400 12&#9;128&#9;30&#10;2x6 2400 14&#9;128&#9;30"></textarea>
+        <div class="mg-preview" id="mtPastePrev"></div>
+        <div class="mg-row"><button type="button" class="primary" id="mtPasteGo" disabled>Add / update</button><button type="button" data-close>Cancel</button></div>
+      </div>
+      <div class="mg-panel" id="mtOne" hidden>
+        <b>Add one material</b>
+        <div class="mg-grid" style="margin-top:8px">
+          <label>Name<input class="mg-in" id="nmName" placeholder="e.g. 2x4 1650 16"></label>
+          <label>Pieces per unit<input class="mg-in" id="nmQty" type="number" min="0" placeholder="e.g. 208"></label>
+          <label>Usage window (days)<input class="mg-in" id="nmWin" type="number" min="0" placeholder="e.g. 45"></label>
+          <div style="align-self:end;display:flex;gap:8px"><button type="button" class="primary" id="nmAdd">Add</button><button type="button" data-close>Cancel</button></div>
+        </div>
+      </div>
+      <div id="mtGroups">${mats.length ? groups.map(gHtml).join('') : '<p class="hint">No materials yet. Add some above.</p>'}</div>
+      <div class="mg-savebar" id="mtSaveBar" hidden><span id="mtDirty"></span><span class="grow"></span><button type="button" id="mtUndo">Undo</button><button type="button" class="primary" id="mtSave">Save changes</button></div>`;
+    renderBuilder();
+  }
+
+  // "Add several at once": sizes x grades x lengths -> names like "2x6 2400 12"
+  const COMMON_SIZES = ['2x3', '2x4', '2x6', '2x8', '2x10', '2x12', '4x4', '4x6'];
+  function renderBuilder() {
+    const grades = [...new Set(S.materials.map(m => m.grade).filter(g => g && /\S/.test(g)))].sort(natural);
+    const sizes = [...new Set(COMMON_SIZES.concat(S.materials.map(m => m.size).filter(Boolean)))].sort((a, b) => sizeKey(a) - sizeKey(b));
+    const box = $('mtBuilder'); if (!box) return;
+    box.innerHTML = `<b>Add several at once</b>
+      <p class="hint">Pick sizes and grades, and list the lengths. Every combination is named like <b>2x6 2400 12</b>, the way the crew's Grade → Size → Length buttons read them.</p>
+      <div class="mg-bgrid">
+        <div><div class="mg-lab">Sizes</div><div class="mg-chips" id="bSizes">${sizes.map(z => `<button type="button" class="mg-chip" data-v="${esc(z)}" aria-pressed="false">${esc(z)}</button>`).join('')}</div>
+          <input class="mg-in" id="bSizeMore" placeholder="Other sizes, e.g. 1x6, 2x14"></div>
+        <div><div class="mg-lab">Grades</div><div class="mg-chips" id="bGrades">${grades.map(g => `<button type="button" class="mg-chip" data-v="${esc(g)}" aria-pressed="false">${esc(g)}</button>`).join('')}</div>
+          <input class="mg-in" id="bGradeMore" placeholder="${grades.length ? 'Other grades, e.g. #2 SPF' : 'Grades, e.g. 1650, 2400, #2 SPF'}"></div>
+        <div><div class="mg-lab">Lengths (feet)</div><input class="mg-in" id="bLens" value="10, 12, 14, 16, 18, 20">
+          <span class="hint" style="margin:4px 0 0;display:block">Commas, or a range like 8-20 (every 2 ft).</span></div>
+        <div><div class="mg-lab">Same numbers for all (optional)</div><div style="display:flex;gap:8px">
+          <input class="mg-in" id="bQty" type="number" min="0" placeholder="pieces per unit"><input class="mg-in" id="bWin" type="number" min="0" placeholder="usage window"></div></div>
+      </div>
+      <div class="mg-preview" id="bPrev"></div>
+      <div class="mg-row"><button type="button" class="primary" id="bGo" disabled>Add</button><button type="button" data-close>Cancel</button></div>`;
+  }
+  function builderNames() {
+    const pick = id => [...$(id).querySelectorAll('[aria-pressed=true]')].map(b => b.dataset.v);
+    const more = id => $(id).value.split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+    const sizes = [...new Set(pick('bSizes').concat(more('bSizeMore').map(z => z.replace(/\s+/g, '').replace(/[X×]/g, 'x'))))];
+    const grades = [...new Set(pick('bGrades').concat(more('bGradeMore')))];
+    const lens = [];
+    $('bLens').value.split(/[,;\s]+/).filter(Boolean).forEach(t => {
+      const r = t.match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/);
+      if (r) { for (let x = +r[1]; x <= +r[2] && lens.length < 60; x += 2) lens.push(String(x)); }
+      else if (/^\d+(\.\d+)?$/.test(t)) lens.push(t);
+    });
+    const names = [];
+    sizes.forEach(z => grades.forEach(g => [...new Set(lens)].forEach(l => names.push(z + ' ' + g + ' ' + l))));
+    return names;
+  }
+  function builderPreview() {
+    const names = builderNames(), have = new Set(S.materials.map(m => m.name.toLowerCase()));
+    const fresh = names.filter(n => !have.has(n.toLowerCase())), dup = names.length - fresh.length;
+    $('bPrev').innerHTML = !names.length ? '<span class="hint">Pick at least one size and one grade, and list the lengths.</span>'
+      : `<b>${fresh.length} new</b>${dup ? ` (${dup} already on the list, skipped)` : ''}: ` + fresh.slice(0, 40).map(esc).join(', ') + (fresh.length > 40 ? ', …' : '');
+    $('bGo').disabled = !fresh.length;
+    $('bGo').textContent = fresh.length ? `Add ${fresh.length} material${fresh.length === 1 ? '' : 's'}` : 'Add';
+    return fresh;
+  }
+  function pasteRows() {
+    return $('mtPasteText').value.split(/\r?\n/).map(l => (l.includes('\t') ? l.split('\t') : l.split(/[,;]/)).map(x => x.trim())).filter(r => r[0])
+      .map(r => ({ name: r[0], qty: r[1] != null && r[1] !== '' ? r[1].replace(/[^\d.]/g, '') : undefined, win: r[2] != null && r[2] !== '' ? r[2].replace(/[^\d.]/g, '') : undefined }))
+      .filter(r => !/^(material|name)$/i.test(r.name));
+  }
+  function pastePreview() {
+    const rows = pasteRows(), have = new Set(S.materials.map(m => m.name.toLowerCase()));
+    const nNew = rows.filter(r => !have.has(r.name.toLowerCase())).length, nUpd = rows.length - nNew;
+    $('mtPastePrev').innerHTML = rows.length ? `<b>${nNew}</b> new, <b>${nUpd}</b> to update: ` + rows.slice(0, 12).map(r => esc(r.name) + (r.qty ? ' · ' + esc(r.qty) + ' pcs' : '') + (r.win ? ' · ' + esc(r.win) + ' days' : '')).join('; ') + (rows.length > 12 ? '; …' : '') : '';
+    $('mtPasteGo').disabled = !rows.length;
+    $('mtPasteGo').textContent = rows.length ? `Add ${nNew} / update ${nUpd}` : 'Add / update';
+  }
+  function dirtyRows() {
+    return [...document.querySelectorAll('#mtGroups tr[data-name]')].filter(tr =>
+      [...tr.querySelectorAll('[data-f]')].some(i => i.value.trim() !== (i.dataset.orig || '')));
+  }
+  function updateSaveBar() {
+    const d = dirtyRows();
+    document.querySelectorAll('#mtGroups tr[data-name]').forEach(tr => tr.classList.toggle('mg-dirty', d.includes(tr)));
+    $('mtSaveBar').hidden = !d.length;
+    $('mtDirty').textContent = d.length + ' material' + (d.length === 1 ? '' : 's') + ' changed, not saved yet';
+  }
+
   // Locations
   function renderLocations() {
     const types = ['Yard', 'Reload', 'Shop', 'Other'];
@@ -218,23 +345,77 @@
 
   /* ---------- events ---------- */
   function wire() {
-    // show Save when a row changes
-    ['mgMats', 'mgLocs'].forEach(box => {
-      $(box).addEventListener('input', e => { const tr = e.target.closest('tr[data-name]'); if (tr) tr.querySelector('[data-do=save]').hidden = false; });
-      $(box).addEventListener('change', e => { const tr = e.target.closest('tr[data-name]'); if (tr) tr.querySelector('[data-do=save]').hidden = false; });
+    // Materials
+    $('mgMats').addEventListener('input', e => {
+      const t = e.target;
+      if (t.id === 'mtSearch') {
+        const q = t.value.trim().toLowerCase();
+        document.querySelectorAll('#mtGroups .mg-group').forEach(g => {
+          let any = false;
+          g.querySelectorAll('tr[data-name]').forEach(tr => { const hit = !q || tr.dataset.search.includes(q); tr.hidden = !hit; any = any || hit; });
+          g.hidden = !any; if (q && any) g.open = true;
+        });
+        return;
+      }
+      if (t.closest('#mtBuilder')) return builderPreview();
+      if (t.id === 'mtPasteText') return pastePreview();
+      if (t.dataset.f) updateSaveBar();
     });
     $('mgMats').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.open) {
+        ['mtBuilder', 'mtPaste', 'mtOne'].forEach(id => { $(id).hidden = id !== b.dataset.open || !$(id).hidden; });
+        if (b.dataset.open === 'mtBuilder') builderPreview();
+        const first = $(b.dataset.open).querySelector('input,textarea'); if (first && !$(b.dataset.open).hidden) first.focus();
+        return;
+      }
+      if (b.hasAttribute('data-close')) { b.closest('.mg-panel').hidden = true; return; }
+      if (b.classList.contains('mg-chip')) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); builderPreview(); return; }
+      if (b.id === 'mtExpand') {
+        const open = b.textContent === 'Open all';
+        document.querySelectorAll('#mtGroups .mg-group').forEach(g => { g.open = open; });
+        b.textContent = open ? 'Close all' : 'Open all'; return;
+      }
+      if (b.id === 'bGo') {
+        const names = builderPreview(); if (!names.length) return;
+        const qty = $('bQty').value, win = $('bWin').value;
+        return act(b, { action: 'supMaterial', batch: true, adds: names.map(name => ({ name, qty: qty || undefined, win: win || undefined })) },
+          d => `Added ${d.added} material${d.added === 1 ? '' : 's'}.` + (d.skipped.length ? ' Skipped: ' + d.skipped.join('; ') : ''), () => reloadAll(true));
+      }
+      if (b.id === 'mtPasteGo') {
+        const rows = pasteRows(); if (!rows.length) return;
+        return act(b, { action: 'supMaterial', batch: true, upsert: true, adds: rows },
+          d => `Added ${d.added}, updated ${d.updated}.` + (d.skipped.length ? ' Skipped: ' + d.skipped.join('; ') : ''), () => reloadAll(true));
+      }
       if (b.id === 'nmAdd') {
         const name = $('nmName').value.trim(); if (!name) return flash('Type the material name first.', 'err');
         return act(b, { action: 'supMaterial', name, qty: $('nmQty').value, win: $('nmWin').value }, `Added ${name}.`, () => reloadAll(true));
       }
+      if (b.dataset.do === 'fill') {
+        const g = b.closest('.mg-group');
+        ['qty', 'win'].forEach(f => { const v = g.querySelector(`[data-gfill=${f}]`).value; if (v !== '') g.querySelectorAll(`tr[data-name] [data-f=${f}]`).forEach(i => { i.value = v; }); });
+        updateSaveBar(); return;
+      }
+      if (b.id === 'mtUndo') { document.querySelectorAll('#mtGroups [data-f]').forEach(i => { i.value = i.dataset.orig || ''; }); updateSaveBar(); return; }
+      if (b.id === 'mtSave') {
+        const updates = dirtyRows().map(tr => {
+          const f = k => tr.querySelector(`[data-f=${k}]`);
+          const u = { original: tr.dataset.name, name: f('name').value.trim() || tr.dataset.name };
+          if (f('qty').value.trim() !== (f('qty').dataset.orig || '')) u.qty = f('qty').value.trim();
+          if (f('win').value.trim() !== (f('win').dataset.orig || '')) u.win = f('win').value.trim();
+          return u;
+        });
+        return act(b, { action: 'supMaterial', batch: true, updates },
+          d => `Saved ${d.updated} material${d.updated === 1 ? '' : 's'}.` + (d.skipped.length ? ' Not saved: ' + d.skipped.join('; ') : ''), () => reloadAll(true));
+      }
       const tr = b.closest('tr[data-name]'); if (!tr) return;
-      const was = tr.dataset.name, f = k => tr.querySelector(`[data-f=${k}]`).value;
-      if (b.dataset.do === 'save') act(b, { action: 'supMaterial', original: was, name: f('name').trim(), qty: f('qty'), win: f('win') }, `Saved ${f('name').trim()}.`, () => reloadAll(true));
+      const was = tr.dataset.name;
       if (b.dataset.do === 'remove' && confirm(`Remove "${was}" from the Materials list? The scanner won't offer it any more. Past history is kept.`))
         act(b, { action: 'supMaterial', original: was, remove: true }, `Removed ${was}.`, () => reloadAll(true));
     });
+    // Locations: show Save when a row changes
+    $('mgLocs').addEventListener('input', e => { const tr = e.target.closest('tr[data-name]'); if (tr) tr.querySelector('[data-do=save]').hidden = false; });
+    $('mgLocs').addEventListener('change', e => { const tr = e.target.closest('tr[data-name]'); if (tr) tr.querySelector('[data-do=save]').hidden = false; });
     $('mgLocs').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'nlAdd') {
@@ -281,10 +462,12 @@
 
   /* ---------- tabs ---------- */
   async function show(view) {
+    view = ['inv', 'dash', 'manage'].includes(view) ? view : 'inv';
     const manage = view === 'manage';
-    $('viewDash').hidden = manage; $('viewManage').hidden = !manage;
+    $('viewInv').hidden = view !== 'inv'; $('viewDash').hidden = view !== 'dash'; $('viewManage').hidden = !manage;
+    if ($('md') && !$('md').hidden) $('mdClose').click();
     document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
-    try { history.replaceState(null, '', manage ? '#manage' : location.pathname + location.search); } catch (e) {}
+    try { history.replaceState(null, '', manage ? '#manage' : view === 'dash' ? '#reports' : location.pathname + location.search); } catch (e) {}
     if (manage && !S) {
       $('mgLoading').hidden = false;
       try { await reloadAll(false); $('mgBody').hidden = false; }
@@ -294,5 +477,9 @@
   }
   document.querySelectorAll('#viewTabs button').forEach(b => b.onclick = () => show(b.dataset.v));
   wire();
-  if (location.hash === '#manage') show('manage');
+  // Opened straight to #manage: wait for the dashboard's own sign-in and load, so there is only one sign-in box.
+  if (location.hash === '#reports') show('dash');
+  if (location.hash === '#manage') {
+    const wait = setInterval(() => { if (typeof DATA !== 'undefined' && DATA) { clearInterval(wait); show('manage'); } }, 200);
+  }
 })();

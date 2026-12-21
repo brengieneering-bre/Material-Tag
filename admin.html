@@ -221,7 +221,7 @@
         <div style="display:flex;gap:8px"><input id="dUnit" placeholder="e.g. ton"><input id="dUnits" placeholder="e.g. tons"></div>
         <p class="hint">Used when the wording isn't lumber. Blank = unit / units.</p></div>
     </div>
-    <label>Sections to show</label>
+    <label>Sections to show on the Freight &amp; reports tab</label>
     <div class="lk-checks" id="dSecs"></div>
     <p class="hint">Material over time holds the material and period controls. With it hidden, the other sections use all materials and the period above.</p>
     <label for="dNotice">Notice at the top of the page (optional)</label><textarea id="dNotice"></textarea>
@@ -311,7 +311,7 @@ async function loadList() {
   loadMessaging().catch(() => { $('msgStatus').textContent = 'The backend doesn\'t have Supervisor.gs yet. Add it and deploy a new version to use messages.'; });
 }
 
-/* ---------- inventory messages: texting service + status ---------- */
+/* ---------- inventory messages: timer + status ---------- */
 function showMessaging(d) {
   const on = customers.filter(c => c.messages && c.messages.channels && c.messages.channels.length && c.messages.contents.length);
   $('msgStatus').innerHTML =
@@ -323,7 +323,7 @@ async function loadMessaging() { showMessaging(await api({ action: 'adminMessagi
 
 
 function renderList() {
-  if (!customers.length) { $('custTable').innerHTML = '<p class="hint">No customers yet. Create one below, or add your existing sheet.</p>'; return; }
+  if (!customers.length) { $('custTable').innerHTML = '<p class="hint">No customers yet. Create one below.</p>'; return; }
   $('custTable').innerHTML = '<table><thead><tr><th>Code</th><th>Company</th><th>Status</th><th>Crew PIN</th><th>Leader PIN</th><th>Links</th><th>Manage</th></tr></thead><tbody>' +
     customers.map((c, i) => `<tr>
       <td class="mono"><b>${esc(c.code)}</b></td>

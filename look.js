@@ -1,6 +1,6 @@
 /* Material Tag — per-customer page look.
  *
- * Each company can have its own look for the crew scanner and the dashboard, set from admin.html → Look.
+ * Each company can have its own look for the crew scanner and the dashboard, set from admin.html → Custom setup.
  * The look is saved in the backend (Customize.gs) and kept on each phone, so it shows instantly
  * on the next visit and still works with no signal.
  *
@@ -61,7 +61,7 @@ const Look = (() => {
       .catch(() => {});
   }
 
-  /** Each company can have its own crew page layout (admin.html → Look → Crew page → Layout).
+  /** Each company can have its own crew page layout (admin.html → Custom setup → Crew page → Layout).
    *  index.html is the standard page and yard.html the big-button one; a page that isn't this
    *  company's layout swaps itself for the right one, keeping the ?c=CODE link the crew already has. */
   function routeCrew(L) {

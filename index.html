@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Material Tag</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#123f2f">
@@ -176,7 +177,7 @@ let pickedLocation = '';
 let pickedTo = '';
 let pickedMaterial = '';
 let photoData = '';
-let LOOK = Look.merged('crew', null);   // this company's look, set from admin.html → Look
+let LOOK = Look.merged('crew', null);   // this company's look, set from admin.html → Custom setup
 const OUT_OPTIONS = ['Open']; // choices that take a unit out of inventory
 let toastTimer;
 
@@ -365,7 +366,7 @@ function renderAssign(panel, tag) {
   $('assignBtn').onclick = doAssign;
 }
 
-/* Which material picker this company uses (admin.html → Look → Crew page → Material picker). */
+/* Which material picker this company uses (admin.html → Custom setup → Crew page → Material picker). */
 const cascadeOn = () => LOOK.picker === 'cascade';
 function matBlock() {
   const combo = ph =>
