@@ -165,6 +165,7 @@
 
 <script src="app.js"></script>
 <script src="look.js"></script>
+<script src="offline.js"></script>
 <script>
 
 const $ = id => document.getElementById(id);
@@ -200,8 +201,9 @@ async function withAuth(call) {
   }
   return d;
 }
-const get = params => withAuth(() => App.get(params));
-const post = body => withAuth(() => App.post(body));
+// Offline.get / Offline.post work with no signal too (offline.js).
+const get = params => withAuth(() => Offline.get(params));
+const post = body => withAuth(() => Offline.post(body));
 
 function showSession() {
   const s = App.session;
@@ -225,7 +227,7 @@ async function loadInventory() {
 }
 
 function renderInventory(d) {
-  $('invMeta').textContent = d.grandTotal + ' units · ' + d.unassigned + ' tags unassigned';
+  $('invMeta').textContent = d.grandTotal + (d.grandTotal === 1 ? ' unit · ' : ' units · ') + d.unassigned + (d.unassigned === 1 ? ' tag' : ' tags') + ' unassigned';
   if (!d.rows.length) {
     $('inventory').innerHTML = '<p class="muted">Nothing in inventory yet. Scan a tag to assign the first unit.</p>';
     return;
@@ -607,7 +609,7 @@ async function doAssignWithPhoto() {
   try {
     const d = await post({ action: 'assign', id: tag.id, material: pickedMaterial, location: pickedLocation, photo: photoData });
     if (d.error) throw new Error(d.error);
-    toast(tag.id + ' assigned: ' + d.tag.material + ' at ' + d.tag.location + ' (photo saved)');
+    toast(d.queued ? tag.id + ' saved on this phone (no signal). It sends by itself when signal is back.' : tag.id + ' assigned: ' + d.tag.material + ' at ' + d.tag.location + ' (photo saved)');
     photoData = '';
     closePanel();
     loadInventory();
@@ -625,7 +627,7 @@ async function doMove(to) {
     const d = await post({ action: 'move', id: tag.id, to });
     if (d.error) throw new Error(d.error);
     const gone = OUT_OPTIONS.includes(to);
-    toast(gone ? tag.id + ' removed from inventory (' + to + ')' : tag.id + ' moved to ' + to);
+    toast((gone ? tag.id + ' removed from inventory (' + to + ')' : tag.id + ' moved to ' + to) + (d.queued ? '. Saved on this phone, sends when signal is back.' : ''));
     closePanel();
     loadInventory();
   } catch (e) {
@@ -654,7 +656,7 @@ if (!App.configured()) {
     }
   };
   Look.start('crew', useLook);
-  App.ready({ need: 'crew' }).then(() => { showSession(); Look.refresh('crew', useLook); loadInventory(); });
+  App.ready({ need: 'crew' }).then(() => { showSession(); Look.refresh('crew', useLook); loadInventory(); Offline.start({ onChange: loadInventory }); });
 }
 </script>
 </body>

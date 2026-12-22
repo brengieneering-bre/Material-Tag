@@ -284,6 +284,7 @@
 
 <script src="app.js"></script>
 <script src="look.js"></script>
+<script src="offline.js"></script>
 <script>
 
 const $ = id => document.getElementById(id);
@@ -322,8 +323,9 @@ async function withAuth(call) {
   }
   return d;
 }
-const get = params => withAuth(() => App.get(params));
-const post = body => withAuth(() => App.post(body));
+// Offline.get / Offline.post work with no signal too (offline.js).
+const get = params => withAuth(() => Offline.get(params));
+const post = body => withAuth(() => Offline.post(body));
 
 function showSession() {
   const s = App.session;
@@ -794,7 +796,7 @@ async function doAssignWithPhoto() {
     const d = await post({ action: 'assign', id: tag.id, material: pickedMaterial, location: pickedLocation, photo: photoData });
     if (d.error) throw new Error(d.error);
     photoData = '';
-    doneScreen('assign', 'Tag assigned', '<b>' + esc(tag.id) + '</b> is on <b>' + esc(d.tag.material) + '</b> at <b>' + esc(d.tag.location) + '</b>. Photo saved.');
+    doneScreen('assign', 'Tag assigned', '<b>' + esc(tag.id) + '</b> is on <b>' + esc(d.tag.material) + '</b> at <b>' + esc(d.tag.location) + '</b>. ' + (d.queued ? '' : 'Photo saved.') + (d.queued ? ' <b>No signal: saved on this phone, it sends by itself when signal is back.</b>' : ''));
     loadInventory();
   } catch (e) {
     toast(e.message, 'err');
@@ -813,8 +815,8 @@ async function doMove(to) {
     const d = await post({ action: 'move', id: tag.id, to });
     if (d.error) throw new Error(d.error);
     const gone = OUT_OPTIONS.includes(to);
-    if (gone) doneScreen('out', 'Taken out of inventory', '<b>' + esc(tag.material) + '</b> is marked ' + esc(to) + '. Tag <b>' + esc(tag.id) + '</b> is free to use again.');
-    else doneScreen('move', 'Unit moved', '<b>' + esc(tag.material) + '</b> is now at <b>' + esc(to) + '</b>.');
+    if (gone) doneScreen('out', 'Taken out of inventory', '<b>' + esc(tag.material) + '</b> is marked ' + esc(to) + '. Tag <b>' + esc(tag.id) + '</b> is free to use again.' + (d.queued ? ' <b>No signal: saved on this phone, it sends by itself when signal is back.</b>' : ''));
+    else doneScreen('move', 'Unit moved', '<b>' + esc(tag.material) + '</b> is now at <b>' + esc(to) + '</b>.' + (d.queued ? ' <b>No signal: saved on this phone, it sends by itself when signal is back.</b>' : ''));
     loadInventory();
   } catch (e) {
     toast(e.message, 'err');
@@ -843,7 +845,7 @@ if (!App.configured()) {
     }
   };
   Look.start('crew', useLook);
-  App.ready({ need: 'crew' }).then(() => { showSession(); Look.refresh('crew', useLook); loadInventory(); });
+  App.ready({ need: 'crew' }).then(() => { showSession(); Look.refresh('crew', useLook); loadInventory(); Offline.start({ onChange: loadInventory }); });
 }
 </script>
 </body>

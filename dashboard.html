@@ -1250,18 +1250,32 @@ function openMaterial(name, keep) {
   const byLoc = {};
   list.forEach(u => { byLoc[u.location] = (byLoc[u.location] || 0) + 1; });
   const win = info.usageDays > 0 ? info.usageDays : null;
+  // Lumber tally: pieces = units x pieces per unit; board feet = pieces x thick x wide x long(ft) / 12 (nominal sizes)
+  const per = info.qtyPerUnit > 0 ? info.qtyPerUnit : null;
+  const pcs = per ? list.length * per : null;
+  const full = (DATA.materials || []).find(m => same(m.name, name)) || {};
+  const fromName = String(name).match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s+.+?\s+(\d+(?:\.\d+)?)\s*(?:'|ft|feet)?$/i);
+  const sz = String(full.size || '').match(/^(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)$/i) || fromName;
+  const ft = Number(full.length) || (fromName ? Number(fromName[3]) : 0);
+  const bfPiece = TERMS.lumber && sz && ft > 0 ? (+sz[1]) * (+sz[2]) * ft / 12 : null;
+  const bf = pcs != null && bfPiece ? pcs * bfPiece : null;
+  const n0 = v => Math.round(v).toLocaleString();
   const f = flowSeries(inv.days, name);
   const evs = M.ev.filter(e => same(e.material, name) && e.kind !== 'other' && e.kind !== 'flag').slice(-8).reverse();
   const what = { in: 'Received', move: 'Moved', out: 'Used' };
   $('mdTitle').textContent = name;
   $('mdBody').innerHTML = `
     <div class="mfacts">
-      <div><b>${list.length}</b><span>In stock</span></div>
+      <div><b>${list.length}</b><span>${unitsWord(list.length)} in stock</span></div>
+      <div><b>${pcs != null ? n0(pcs) : '—'}</b><span>Total pieces${per ? ` (${per} per unit)` : ''}</span></div>
+      ${bfPiece ? `<div><b>${(bf / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} MBF</b><span>${n0(bf)} board feet</span></div>` : ''}
       <div><b>${next && next.age != null ? days(next.age * DAY) + ' d' : '—'}</b><span>Oldest unit</span></div>
-      <div><b>${info.qtyPerUnit || '—'}</b><span>Pieces per unit</span></div>
       <div><b>${win ? win + ' d' : '—'}</b><span>Usage window</span></div>
     </div>
-    <div><h3>Where it is</h3>${list.length ? `<div class="mchips">${Object.keys(byLoc).sort(natural).map(l => `<span class="mchip">${esc(l)}<i>${byLoc[l]}</i></span>`).join('')}</div>` : '<div class="empty">None in stock.</div>'}</div>
+    ${per ? '' : '<p class="est" style="margin:-8px 0 0;font-size:13px">Set pieces per unit for this material on the Manage tab to see the piece count.</p>'}
+    <div><h3>Where it is</h3>${list.length ? `<div class="scroll"><table><thead><tr><th>Location</th><th class="num">Units</th>${per ? '<th class="num">Pieces</th>' : ''}${bfPiece ? '<th class="num">Board feet</th>' : ''}</tr></thead><tbody>` +
+      Object.keys(byLoc).sort(natural).map(l => `<tr><td>${esc(l)}</td><td class="num">${byLoc[l]}</td>${per ? `<td class="num">${n0(byLoc[l] * per)}</td>` : ''}${bfPiece ? `<td class="num">${n0(byLoc[l] * per * bfPiece)}</td>` : ''}</tr>`).join('') +
+      `</tbody>${Object.keys(byLoc).length > 1 ? `<tfoot><tr><td><b>Total</b></td><td class="num"><b>${list.length}</b></td>${per ? `<td class="num"><b>${n0(pcs)}</b></td>` : ''}${bfPiece ? `<td class="num"><b>${n0(bf)}</b></td>` : ''}</tr></tfoot>` : ''}</table></div>` : '<div class="empty">None in stock.</div>'}</div>
     ${next ? `<div class="usenext ${next.level === 'over' ? 'over' : ''}"><b>Use next: <span class="tag">${esc(next.tag)}</span></b> at ${esc(next.location)}
       <div class="est" style="font-size:13px">In stock ${next.age == null ? '' : days(next.age * DAY) + ' days'}${win ? ` of a ${win}-day window` : ''}${next.level === 'over' ? ', past its window' : ''}.</div></div>` : ''}
     <div><h3>Flow, last ${inv.days === 365 ? 'year' : inv.days + ' days'}</h3><p class="flowsum" style="font-size:13.5px">${flowText(f, inv.days)}</p><div class="mflow"><canvas id="cMatFlow"></canvas></div></div>
